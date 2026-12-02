@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -7,13 +8,58 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 
+def _split_csv_env(name: str, default: str) -> list[str]:
+    return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
+
+
+def _db_from_url(url: str) -> dict:
+    """DATABASE_URL / POSTGRES_URL satrini Django DATABASES lug'atiga aylantiradi.
+
+    Supabase connection pooler (ayniqsa port 6543, transaction mode) bilan
+    ishlaganda SSL va DISABLE_SERVER_SIDE_CURSORS avtomatik yoqiladi.
+    """
+    parsed = urlparse(url)
+    query = parse_qs(parsed.query)
+    host = parsed.hostname or ''
+    port = parsed.port or 5432
+
+    options: dict = {}
+    if 'sslmode' in query and query['sslmode']:
+        options['sslmode'] = query['sslmode'][0]
+    elif host not in ('localhost', '127.0.0.1', ''):
+        options['sslmode'] = 'require'
+
+    config: dict = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': unquote(parsed.path.lstrip('/')),
+        'USER': unquote(parsed.username or ''),
+        'PASSWORD': unquote(parsed.password or ''),
+        'HOST': host,
+        'PORT': str(port),
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '0')),
+    }
+    if options:
+        config['OPTIONS'] = options
+
+    # Supabase Transaction Pooler (6543) PgBouncer orqali ishlaydi va
+    # Django'ning nomlangan server-side cursor'larini qo'llab-quvvatlamaydi.
+    is_pgbouncer = port == 6543 or query.get('pgbouncer', [''])[0].lower() == 'true'
+    if is_pgbouncer:
+        config['DISABLE_SERVER_SIDE_CURSORS'] = True
+
+    return config
+
+
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-9^@7)5)lu)^ni9-w+*4#r5*49%+5yq9+xhh8-y#ze=h@kh(ft%')
 
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = _split_csv_env('ALLOWED_HOSTS', '*')
 
-CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', 'https://*.rlwy.net').split(',')
+CSRF_TRUSTED_ORIGINS = _split_csv_env(
+    'CSRF_TRUSTED_ORIGINS',
+    'https://*.vercel.app,https://*.rlwy.net',
+)
 
 # Application definition
 
@@ -63,17 +109,23 @@ WSGI_APPLICATION = 'core.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+_DATABASE_URL = os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL', '')
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'railway'),
-        'USER': os.environ.get('DB_USER', 'postgres'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+if _DATABASE_URL:
+    DATABASES = {
+        'default': _db_from_url(_DATABASE_URL),
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'railway'),
+            'USER': os.environ.get('DB_USER', 'postgres'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
+    }
 
 
 # Password validation
@@ -138,7 +190,10 @@ MAILERS = {
     },
 }
 
-SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
+_vercel_host = os.environ.get('VERCEL_PROJECT_PRODUCTION_URL') or os.environ.get('VERCEL_URL')
+SITE_URL = os.environ.get('SITE_URL') or (
+    f"https://{_vercel_host}" if _vercel_host else 'http://127.0.0.1:8000'
+)
 
 # Gemini API — fikr-mulohazalarni avtomatik toifalash uchun
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
