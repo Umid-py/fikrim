@@ -11,4 +11,5 @@ urlpatterns = [
     path('org/<uuid:org_id>/delete/', views.delete_organization, name='delete_organization'),
     path('feedback/<uuid:org_id>/', views.submit_feedback, name='submit_feedback'),
     path('feedback/success/', views.feedback_success, name='feedback_success'),
+    path('feedback/cancel/', views.cancel_feedback, name='cancel_feedback'),
 ]

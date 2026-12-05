@@ -4,6 +4,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.http import HttpResponse
 from django.db.models import Count
+from django.views.decorators.http import require_POST
 from .models import Organization, Feedback, FeedbackImage
 from .forms import OrganizationForm, FeedbackForm
 from .utils import classify_feedback_async
@@ -160,6 +161,11 @@ def submit_feedback(request, org_id):
             # bemor uni kutib turmasligi kerak. Fikr darhol saqlanadi,
             # toifa esa bir necha soniyadan keyin yangilanadi.
             classify_feedback_async(feedback.pk)
+            # Sessiyada faqat joriy brauzerning oxirgi fikrini saqlaymiz:
+            # bemor "Bekor qilish" va "Yana fikr bildirish" tugmalaridan
+            # boshqa birovning fikrini o'chira olmasligi uchun.
+            request.session['last_feedback_id'] = feedback.pk
+            request.session['last_feedback_org_id'] = str(org.id)
             return redirect('feedback_success')
     else:
         form = FeedbackForm()
@@ -172,4 +178,33 @@ def submit_feedback(request, org_id):
     })
 
 def feedback_success(request):
-    return render(request, 'organizations/feedback_success.html')
+    org_id = request.session.get('last_feedback_org_id')
+    last_feedback_id = request.session.get('last_feedback_id')
+    cancelled = request.GET.get('cancelled') == '1'
+    can_cancel = bool(
+        last_feedback_id and Feedback.objects.filter(pk=last_feedback_id).exists()
+    )
+    if not can_cancel and last_feedback_id:
+        request.session.pop('last_feedback_id', None)
+    return render(request, 'organizations/feedback_success.html', {
+        'org_id': org_id,
+        'can_cancel': can_cancel,
+        'cancelled': cancelled,
+    })
+
+
+@require_POST
+def cancel_feedback(request):
+    """Joriy sessiyada hozirgina yuborilgan fikrni bekor qiladi (o'chiradi)."""
+    feedback_id = request.session.pop('last_feedback_id', None)
+    if feedback_id:
+        feedback = (
+            Feedback.objects.filter(pk=feedback_id)
+            .prefetch_related('images')
+            .first()
+        )
+        if feedback:
+            for rasm in feedback.images.all():
+                rasm.image.delete(save=False)
+            feedback.delete()
+    return redirect(f"{reverse('feedback_success')}?cancelled=1")

@@ -15,7 +15,7 @@ import io
 import uuid
 
 from django.core.files.uploadedfile import InMemoryUploadedFile
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 # Uzun tomonining eng katta o'lchami. Telefon rasmi odatda 3000-4000 piksel
 # bo'ladi va 3-12 MB joy egallaydi; 1600 piksel muammoni ko'rsatish uchun
@@ -29,8 +29,10 @@ JPEG_QUALITY = 82
 # bo'lsa bemor javobni uzoq kutadi.
 MAX_IMAGES = 10
 
-# Barcha rasmlarning umumiy hajmi (qayta ishlashdan oldingi, xom holat).
-MAX_TOTAL_MB = 50
+# Vercel Functions HTTP so'rov tanasi limiti 4.5 MB. Brauzer yuborishdan
+# oldin rasmlarni ~200-350 KB gacha siqadi; serverdagi chegara 4 MB bo'lsa
+# multipart sarlavhalari bilan ham 4.5 MB dan oshib ketmaydi.
+MAX_TOTAL_MB = 4
 MAX_TOTAL_BYTES = MAX_TOTAL_MB * 1024 * 1024
 
 
@@ -56,6 +58,15 @@ def validate_images(files):
             f"Hozirgi hajm: {jami / 1024 / 1024:.1f} MB."
         )
 
+    for fayl in files:
+        try:
+            fayl.seek(0)
+            img = Image.open(fayl)
+            img.verify()
+            fayl.seek(0)
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
+            return "Yuklangan fayllardan biri haqiqiy rasm emas yoki buzilgan."
+
     return None
 
 
@@ -66,6 +77,7 @@ def sanitize_image(uploaded_file):
     o'zi ham ma'lumot sizdirishi mumkin, shuning uchun tasodifiy nom
     beriladi.
     """
+    uploaded_file.seek(0)
     img = Image.open(uploaded_file)
 
     # EXIF ichidagi burilish belgisini avval piksellarga qo'llaymiz, aks

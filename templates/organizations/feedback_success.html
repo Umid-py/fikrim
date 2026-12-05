@@ -8,15 +8,43 @@
 {% block content %}
 <div class="narrow" style="margin-top: 3rem;">
     <div class="card empty">
-        <div style="width: 56px; height: 56px; margin: 0 auto 1.25rem; border-radius: 50%;
-                    background: var(--success-soft); color: var(--success);
-                    display: grid; place-items: center; font-size: 1.6rem;">&#10004;</div>
-        <h2 class="mb-1">Katta rahmat!</h2>
-        <p class="text-muted text-sm mb-3">
-            Fikringiz muvaffaqiyatli yuborildi. Bu tashkilotga xizmatlarini
-            yaxshilashga yordam beradi.
-        </p>
-        <a href="javascript:window.close();" class="btn btn-outline">Oynani yopish</a>
+        {% if cancelled %}
+            <div style="width: 56px; height: 56px; margin: 0 auto 1.25rem; border-radius: 50%;
+                        background: var(--danger-soft); color: var(--danger);
+                        display: grid; place-items: center; font-size: 1.5rem;">&#8617;</div>
+            <h2 class="mb-1">Fikr yuborish bekor qilindi</h2>
+            <p class="text-muted text-sm mb-3">
+                Yuborilgan fikringiz o'chirildi va tashkilotga yetkazilmadi.
+            </p>
+        {% else %}
+            <div style="width: 56px; height: 56px; margin: 0 auto 1.25rem; border-radius: 50%;
+                        background: var(--success-soft); color: var(--success);
+                        display: grid; place-items: center; font-size: 1.6rem;">&#10004;</div>
+            <h2 class="mb-1">Katta rahmat!</h2>
+            <p class="text-muted text-sm mb-3">
+                Fikringiz muvaffaqiyatli yuborildi. Bu tashkilotga xizmatlarini
+                yaxshilashga yordam beradi.
+            </p>
+        {% endif %}
+
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+            {% if org_id %}
+                <a href="{% url 'submit_feedback' org_id %}" class="btn btn-block">
+                    Yana fikr bildirish
+                </a>
+            {% endif %}
+
+            {% if can_cancel %}
+                <form method="post" action="{% url 'cancel_feedback' %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-block">
+                        Fikrni yuborishni bekor qilish
+                    </button>
+                </form>
+            {% endif %}
+
+            <a href="javascript:window.close();" class="btn btn-outline btn-block">Oynani yopish</a>
+        </div>
     </div>
 </div>
 {% endblock %}

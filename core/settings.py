@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 from dotenv import load_dotenv
@@ -111,7 +112,14 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 _DATABASE_URL = os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL', '')
 
-if _DATABASE_URL:
+if 'test' in sys.argv and os.environ.get('USE_POSTGRES_FOR_TESTS') != '1':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': ':memory:',
+        }
+    }
+elif _DATABASE_URL:
     DATABASES = {
         'default': _db_from_url(_DATABASE_URL),
     }

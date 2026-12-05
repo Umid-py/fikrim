@@ -1,6 +1,15 @@
-from django.test import SimpleTestCase
+import io
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from PIL import Image
 
 from core.settings import _db_from_url, _split_csv_env
+from .images import sanitize_image, validate_images
+from .models import Feedback, Organization
 
 
 class DatabaseUrlParsingTests(SimpleTestCase):
@@ -46,4 +55,90 @@ class CsvEnvParsingTests(SimpleTestCase):
 
         with patch.dict(os.environ, {"TEST_CSV": " .vercel.app , , localhost "}):
             self.assertEqual(_split_csv_env("TEST_CSV", "*"), [".vercel.app", "localhost"])
+
+
+class FeedbackCancelAndResubmitTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="rahbar", password="Password123!")
+        self.org = Organization.objects.create(
+            user=self.user,
+            name="Test Klinika",
+            org_type="xususiy_klinika",
+            address="Toshkent",
+        )
+
+    @patch("organizations.views.classify_feedback_async")
+    def test_submit_shows_cancel_and_resubmit_buttons(self, mock_classify):
+        resp = self.client.post(
+            reverse("submit_feedback", args=[self.org.id]),
+            {"text": "Xizmat sifati yaxshi"},
+        )
+        self.assertRedirects(resp, reverse("feedback_success"))
+        self.assertEqual(Feedback.objects.count(), 1)
+        mock_classify.assert_called_once()
+
+        success_resp = self.client.get(reverse("feedback_success"))
+        self.assertContains(success_resp, "Yana fikr bildirish")
+        self.assertContains(success_resp, "Fikrni yuborishni bekor qilish")
+        self.assertContains(success_resp, reverse("submit_feedback", args=[self.org.id]))
+
+    @patch("organizations.views.classify_feedback_async")
+    def test_cancel_deletes_only_session_feedback_and_keeps_resubmit_link(self, _mock):
+        other_feedback = Feedback.objects.create(
+            organization=self.org,
+            text="Boshqa bemor fikri",
+        )
+        self.client.post(
+            reverse("submit_feedback", args=[self.org.id]),
+            {"text": "Mening fikrim"},
+        )
+        self.assertEqual(Feedback.objects.count(), 2)
+
+        cancel_resp = self.client.post(reverse("cancel_feedback"), follow=True)
+        self.assertEqual(cancel_resp.status_code, 200)
+        self.assertEqual(Feedback.objects.count(), 1)
+        self.assertTrue(Feedback.objects.filter(pk=other_feedback.pk).exists())
+
+        self.assertContains(cancel_resp, "Fikr yuborish bekor qilindi")
+        self.assertContains(cancel_resp, "Yana fikr bildirish")
+        self.assertNotContains(cancel_resp, "Fikrni yuborishni bekor qilish")
+
+    def test_cancel_requires_post_and_is_noop_without_session(self):
+        Feedback.objects.create(organization=self.org, text="Saqlanadigan fikr")
+        get_resp = self.client.get(reverse("cancel_feedback"))
+        self.assertEqual(get_resp.status_code, 405)
+
+        post_resp = self.client.post(reverse("cancel_feedback"), follow=True)
+        self.assertEqual(post_resp.status_code, 200)
+        self.assertEqual(Feedback.objects.count(), 1)
+
+
+class ImageValidationAndSanitizeTests(SimpleTestCase):
+    def _make_png_bytes(self):
+        buf = io.BytesIO()
+        Image.new("RGBA", (2000, 1000), (10, 20, 30, 128)).save(buf, format="PNG")
+        return buf.getvalue()
+
+    def test_rejects_corrupt_or_non_image_file(self):
+        bad = SimpleUploadedFile("fake.jpg", b"not-an-image", content_type="image/jpeg")
+        error = validate_images([bad])
+        self.assertIsNotNone(error)
+        self.assertIn("haqiqiy rasm emas", error)
+
+    def test_valid_image_passes_validation_and_sanitizes_to_jpeg(self):
+        good = SimpleUploadedFile(
+            "IMG_secret_name.png", self._make_png_bytes(), content_type="image/png"
+        )
+        self.assertIsNone(validate_images([good]))
+
+        cleaned = sanitize_image(good)
+        self.assertTrue(cleaned.name.endswith(".jpg"))
+        self.assertNotIn("secret_name", cleaned.name)
+
+        img = Image.open(cleaned)
+        self.assertEqual(img.format, "JPEG")
+        self.assertEqual(img.size, (1600, 800))
+        self.assertEqual(img.getexif(), {})
+
+
 

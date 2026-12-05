@@ -84,6 +84,7 @@
 
     var tanlangan = [];   // File obyektlari
     var havolalar = [];   // createObjectURL natijalari — keyin bo'shatiladi
+    var tayyorlanmoqda = 0;
 
     document.getElementById('tugma-kamera').addEventListener('click', function () {
         kamera.click();
@@ -92,17 +93,73 @@
         galereya.click();
     });
 
+    function rasmniSiq(fayl) {
+        // Telefon rasmlari 4-10 MB bo'ladi; Vercel 4.5 MB so'rov limitidan
+        // oshmaslik va mobil trafikni tejash uchun yuborishdan oldin
+        // brauzerda max 1600px JPEG qilib kichraytiramiz.
+        return new Promise(function (resolve) {
+            var url = URL.createObjectURL(fayl);
+            var img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                var w = img.naturalWidth || img.width;
+                var h = img.naturalHeight || img.height;
+                var MAX_TOMON = 1600;
+                if (w > MAX_TOMON || h > MAX_TOMON) {
+                    if (w >= h) {
+                        h = Math.round(h * MAX_TOMON / w);
+                        w = MAX_TOMON;
+                    } else {
+                        w = Math.round(w * MAX_TOMON / h);
+                        h = MAX_TOMON;
+                    }
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(fayl);
+                    return;
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    if (!blob || blob.size >= fayl.size) {
+                        resolve(fayl);
+                        return;
+                    }
+                    var yangiNom = fayl.name.replace(/\.[^.]+$/, '') + '.jpg';
+                    resolve(new File([blob], yangiNom, { type: 'image/jpeg' }));
+                }, 'image/jpeg', 0.82);
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                resolve(fayl);
+            };
+            img.src = url;
+        });
+    }
+
     [kamera, galereya].forEach(function (manba) {
         manba.addEventListener('change', function () {
-            Array.prototype.forEach.call(manba.files, function (f) {
-                if (f.type.indexOf('image/') === 0) {
-                    tanlangan.push(f);
-                }
+            var yangilar = Array.prototype.filter.call(manba.files, function (f) {
+                return f.type.indexOf('image/') === 0;
             });
             // Bo'shatamiz, aks holda bir xil faylni ikkinchi marta
             // tanlaganda change hodisasi ishlamaydi.
             manba.value = '';
-            chiz();
+            if (!yangilar.length) {
+                return;
+            }
+            tayyorlanmoqda += yangilar.length;
+            holatniYangila();
+            Promise.all(yangilar.map(rasmniSiq)).then(function (siqilganlar) {
+                siqilganlar.forEach(function (f) { tanlangan.push(f); });
+                tayyorlanmoqda = Math.max(0, tayyorlanmoqda - yangilar.length);
+                chiz();
+            });
         });
     });
 
@@ -163,7 +220,9 @@
         var kop = tanlangan.length > MAX_SONI;
         var ogir = jami > MAX_BAYT;
 
-        if (kop) {
+        if (tayyorlanmoqda > 0) {
+            holat.textContent = 'Rasmlar tayyorlanmoqda...';
+        } else if (kop) {
             holat.textContent = 'Eng ko‘pi bilan ' + MAX_SONI + ' ta rasm biriktirish mumkin.';
         } else if (ogir) {
             holat.textContent = 'Umumiy hajm ' + MAX_MB + ' MB dan oshdi (' + hajm(jami) + ').';
@@ -180,7 +239,7 @@
         } else {
             holat.classList.remove('helptext-error');
         }
-        yuborish.disabled = kop || ogir;
+        yuborish.disabled = tayyorlanmoqda > 0 || kop || ogir;
     }
 
     chiz();
