@@ -108,3 +108,4 @@ htmlcov/
 # --- Optional: Local configuration files ---
 config/local.json
 config/local.js
+Claude outputs/
