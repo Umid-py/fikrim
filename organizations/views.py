@@ -103,6 +103,28 @@ def _url(base, **params):
     return f"{base}?{urlencode(toza)}" if toza else base
 
 
+def chart_columns(davr, rows, order, unit, first=None):
+    """Ustunli grafik uchun ma'lumot: har ustun toifa bo'laklaridan yig'iladi.
+
+    rows — (vaqt, toifa) juftliklari; order — bo'laklarning pastdan yuqoriga
+    tartibi; unit — maslahat matnidagi birlik ("ta fikr", "ta hisob").
+    """
+    cols, peak = periods.trend(davr, rows, first=first)
+    for col in cols:
+        col['segments'] = [
+            {'key': k, 'count': col['cats'][k],
+             'height': round(col['cats'][k] * 100 / peak, 2)}
+            for k in order if col['cats'].get(k)
+        ]
+        col['title'] = f"{col['label']}: {col['total']} {unit}"
+    # Ustun ko'p bo'lsa har bir yorliq sig'maydi: taxminan 8 ta yorliq.
+    # Oxirgi (eng yangi) ustundan boshlab sanaladi: yorliqlar teng oraliqda.
+    label_step = max(1, math.ceil(len(cols) / 8))
+    for i, col in enumerate(cols):
+        col['show_label'] = (len(cols) - 1 - i) % label_step == 0
+    return cols, peak
+
+
 SORTS = [
     ('yangi', "Avval yangilari"),
     ('eski', "Avval eskilari"),
@@ -184,20 +206,8 @@ def organization_detail(request, org_id):
     # ---- Dinamika grafigi ----------------------------------------------
     first = org.feedbacks.order_by('created_at').values_list('created_at', flat=True).first()
     rows = list(period_qs.values_list('created_at', 'category'))
-    cols, peak = periods.trend(davr, rows, first=first)
     order = [k for k, _ in category_choices]
-    for col in cols:
-        col['segments'] = [
-            {'key': k, 'count': col['cats'][k],
-             'height': round(col['cats'][k] * 100 / peak, 2)}
-            for k in order if col['cats'].get(k)
-        ]
-        col['title'] = f"{col['label']}: {col['total']} ta fikr"
-    # Ustun ko'p bo'lsa har bir yorliq sig'maydi: taxminan 8 ta yorliq
-    label_step = max(1, math.ceil(len(cols) / 8))
-    for i, col in enumerate(cols):
-        # Oxirgi (eng yangi) ustundan boshlab sanaladi: yorliqlar teng oraliqda
-        col['show_label'] = (len(cols) - 1 - i) % label_step == 0
+    cols, peak = chart_columns(davr, rows, order, unit="ta fikr", first=first)
 
     # ---- Fikrlar ro'yxati: filtr, qidiruv, saralash, sahifalash --------
     feedbacks = period_qs.prefetch_related('images')

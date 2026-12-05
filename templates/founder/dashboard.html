@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}Platforma holati - Fikrim{% endblock %}
+
+{% block extra_head %}
+{% include 'partials/dash_styles.html' %}
+<style>
+    .slab-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-bottom: var(--s-300); flex-wrap: wrap; }
+    .stats + .stats { margin-top: var(--s-200); }
+    .board { display: grid; gap: var(--s-300); align-items: start; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); margin-top: var(--s-300); }
+    .board__main, .board__side { display: flex; flex-direction: column; gap: var(--s-300); min-width: 0; }
+    .board .slab + .slab { margin-top: 0; }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--s-75) var(--s-200); margin-top: var(--s-300); }
+    .founder-note { display: inline-flex; gap: var(--s-75); align-items: center; color: var(--ink-3); }
+
+    .sectors { list-style: none; margin: 0; padding: 0; }
+    .sector { display: grid; grid-template-columns: 1fr auto; gap: var(--s-50) var(--s-200); padding: var(--s-100) 0; border-top: 1px solid var(--line); }
+    .sector:first-child { border-top: 0; padding-top: 0; }
+    .sector__bar { grid-column: 1 / -1; height: 8px; background: var(--concrete-2); border-radius: 2px; overflow: hidden; }
+    .sector__bar span { display: block; height: 100%; background: var(--shade); border-radius: 2px; transform-origin: left; animation: grow 700ms var(--ease) both; }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    .health { list-style: none; margin: 0; padding: 0; }
+    .health li { display: grid; grid-template-columns: 20px 1fr; gap: var(--s-100); padding: var(--s-100) 0; border-top: 1px solid var(--line); }
+    .health li:first-child { border-top: 0; padding-top: 0; }
+    .health .ok { color: var(--success); }
+    .health .bad { color: var(--danger); }
+    .owner { color: var(--ink-3); }
+    .empty-row { color: var(--ink-3); padding: var(--s-200) 0; }
+
+    @media (max-width: 1060px) {
+        .board { grid-template-columns: minmax(0, 1fr); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="wrap">
+        <div class="page-head">
+            <div class="page-head__text">
+                <h1 class="heading-4">Platforma holati</h1>
+                <p class="founder-note caption-2">
+                    <svg class="ic ic-sm" aria-hidden="true"><use href="#i-lock-simple"/></svg>
+                    Bu panelni faqat founder ko'radi. Fikr matnlari bu yerda yo'q: ular faqat tashkilot egasiga ko'rinadi.
+                </p>
+            </div>
+        </div>
+
+        <div class="periodbar">
+            <nav class="seg" aria-label="Davr">
+                {% for p in period_tabs %}
+                <a href="{{ p.url }}" {% if p.active %}aria-current="page"{% endif %}>{{ p.label }}</a>
+                {% endfor %}
+            </nav>
+            <p class="caption-2 faint"><svg class="ic ic-sm" aria-hidden="true" style="display: inline; vertical-align: -3px; margin-right: 4px;"><use href="#i-clock"/></svg>{{ range_label }}</p>
+        </div>
+
+        <section class="slab stats" aria-label="O'sish ko'rsatkichlari">
+            <div class="stat">
+                <p class="stat__label caption-4">Ro'yxatdan o'tgan hisoblar</p>
+                <p class="stat__value">{{ users_total }}</p>
+                <p class="stat__note caption-5">
+                    {% if davr == 'hammasi' %}Butun vaqt{% else %}{{ period.short|capfirst }}{% endif %}: +{{ users_new }}{% if users_delta is not None %} · <span class="delta">{% if users_delta > 0 %}+{% endif %}{{ users_delta }}%</span> {{ period.prev }} nisbatan{% endif %}
+                </p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Tashkilotlar</p>
+                <p class="stat__value">{{ orgs_total }}</p>
+                <p class="stat__note caption-5">{% if davr == 'hammasi' %}Butun vaqt{% else %}{{ period.short|capfirst }}{% endif %}: +{{ orgs_new }}</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Fikrlar</p>
+                <p class="stat__value">{{ fb_period }}</p>
+                <p class="stat__note caption-5">
+                    {% if fb_delta is not None %}<span class="delta">{% if fb_delta > 0 %}+{% endif %}{{ fb_delta }}%</span> {{ period.prev }} nisbatan · {% endif %}jami {{ fb_total }}
+                </p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Faollashuv</p>
+                <p class="stat__value">{{ activation }}%</p>
+                <p class="stat__note caption-5">{{ owners }} ta hisob tashkilot qo'shgan</p>
+            </div>
+        </section>
+
+        <section class="slab stats" aria-label="Foydalanish ko'rsatkichlari">
+            <div class="stat">
+                <p class="stat__label caption-4">Faol tashkilotlar</p>
+                <p class="stat__value">{{ active_orgs }}</p>
+                <p class="stat__note caption-5">{{ period.short|capfirst }} kamida 1 ta fikr olgan</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">QR ishlagan</p>
+                <p class="stat__value">{{ orgs_with_feedback }}<span class="caption-2 faint"> / {{ orgs_total }}</span></p>
+                <p class="stat__note caption-5">Hech bo'lmasa bitta fikr kelgan tashkilotlar</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">AI tavsiyalar</p>
+                <p class="stat__value">{{ recs_period }}</p>
+                <p class="stat__note caption-5">Jami {{ recs_total }} ta yaratilgan</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Rasmli fikrlar</p>
+                <p class="stat__value">{{ with_images }}</p>
+                <p class="stat__note caption-5">Omborda jami {{ images_total }} ta rasm</p>
+            </div>
+        </section>
+
+        <div class="board">
+            <div class="board__main">
+                <section class="slab slab-lg" aria-labelledby="oqim-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="oqim-title">Fikrlar oqimi</h2>
+                        <span class="caption-5 faint">Butun platforma, toifalar bo'yicha</span>
+                    </div>
+                    {% include 'partials/bar_chart.html' with cols=fb_cols peak=fb_peak empty_text="Bu davrda platformaga fikr kelmagan." %}
+                    <div class="legend caption-4">
+                        {% for cat in categories %}<span class="badge cat-{{ cat.key }}">{{ cat.label }}</span>{% endfor %}
+                    </div>
+                </section>
+
+                <section class="slab slab-lg" aria-labelledby="top-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="top-title">Eng faol tashkilotlar</h2>
+                        <span class="caption-5 faint">{{ period.short|capfirst }}, fikrlar soni bo'yicha</span>
+                    </div>
+                    {% if top_orgs %}
+                    <div class="table-wrap">
+                        <table class="dtable">
+                            <thead><tr><th>Tashkilot</th><th>Egasi</th><th>Turi</th><th class="r">Fikrlar</th><th class="r">Oxirgi fikr</th></tr></thead>
+                            <tbody>
+                            {% for o in top_orgs %}
+                                <tr>
+                                    <td class="body-5">{{ o.name }}</td>
+                                    <td class="owner">{{ o.user.username }}</td>
+                                    <td class="nowrap">{{ o.get_org_type_display }}</td>
+                                    <td class="r body-4">{{ o.fb }}</td>
+                                    <td class="r nowrap">{{ o.last|date:"d.m.Y" }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="empty-row body-6">Bu davrda hech bir tashkilot fikr olmagan.</p>
+                    {% endif %}
+                </section>
+
+                <section class="slab slab-lg" aria-labelledby="users-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="users-title">So'nggi ro'yxatdan o'tganlar</h2>
+                        <span class="caption-5 faint">Oxirgi 12 ta hisob</span>
+                    </div>
+                    {% if recent_users %}
+                    <div class="table-wrap">
+                        <table class="dtable">
+                            <thead><tr><th>Foydalanuvchi</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th class="r">Tashkilot</th><th class="r">Fikr</th></tr></thead>
+                            <tbody>
+                            {% for u in recent_users %}
+                                <tr>
+                                    <td class="body-5">{{ u.username }}{% if u.is_superuser %} <span class="chip chip-sun">founder</span>{% endif %}</td>
+                                    <td class="nowrap">{{ u.date_joined|date:"d.m.Y, H:i" }}</td>
+                                    <td class="nowrap faint">{% if u.last_login %}{{ u.last_login|date:"d.m.Y, H:i" }}{% else %}Kirmagan{% endif %}</td>
+                                    <td class="r">{{ u.org_n }}</td>
+                                    <td class="r">{{ u.fb_n }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="empty-row body-6">Hali hech kim ro'yxatdan o'tmagan.</p>
+                    {% endif %}
+                </section>
+            </div>
+
+            <div class="board__side">
+                <section class="slab slab-lg" aria-labelledby="signup-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="signup-title">Yangi hisoblar va tashkilotlar</h2>
+                    </div>
+                    {% include 'partials/bar_chart.html' with cols=signup_cols peak=signup_peak empty_text="Bu davrda yangi hisob yoki tashkilot yo'q." %}
+                    <div class="legend caption-4">
+                        <span class="badge cat-hisob">Yangi hisob</span>
+                        <span class="badge cat-tashkilot">Yangi tashkilot</span>
+                    </div>
+                </section>
+
+                <section class="slab slab-lg" aria-labelledby="soha-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="soha-title">Sohalar</h2>
+                        <span class="caption-5 faint">Tashkilotlar · fikrlar</span>
+                    </div>
+                    {% if sectors %}
+                    <ul class="sectors">
+                        {% for s in sectors %}
+                        <li class="sector">
+                            <span class="body-5">{{ s.label }}</span>
+                            <span class="caption-2 num"><b style="color: var(--ink);">{{ s.orgs }}</b> · <span class="faint">{{ s.feedbacks }} fikr</span></span>
+                            <span class="sector__bar" aria-hidden="true"><span style="width: {{ s.bar }}%; animation-delay: {{ forloop.counter0 }}0ms;"></span></span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="empty-row body-6">Hali tashkilot qo'shilmagan.</p>
+                    {% endif %}
+                </section>
+
+                <section class="slab slab-lg" aria-labelledby="health-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="health-title">Tizim holati</h2>
+                    </div>
+                    <ul class="health">
+                        {% for h in health %}
+                        <li>
+                            <svg class="ic {% if h.ok %}ok{% else %}bad{% endif %}" aria-hidden="true"><use href="#{% if h.ok %}i-check-circle{% else %}i-x{% endif %}"/></svg>
+                            <div>
+                                <p class="body-5">{{ h.title }} <span class="sr-only">{% if h.ok %}ishlayapti{% else %}e'tibor kerak{% endif %}</span></p>
+                                <p class="caption-2 faint">{{ h.note }}</p>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

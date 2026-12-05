@@ -424,6 +424,13 @@
         .js .reveal { opacity: 0; transform: translateY(32px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
         .js .reveal.is-in { opacity: 1; transform: none; }
 
+        /* Tor ekranda kabinet menyusi faqat ikonalar: matn ekran o'quvchilar uchun qoladi */
+        @media (max-width: 480px) {
+            .appbar__inner { gap: var(--s-100); }
+            .appbar__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            .appbar__link, .appbar .btn-ghost { padding: var(--s-75); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
             *, *::before, *::after { animation: none !important; transition-duration: 200ms !important; }
@@ -460,8 +467,15 @@
                     <a href="{% url 'dashboard' %}" class="appbar__link"
                        {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'org_detail' %}aria-current="page"{% endif %}>
                         <svg class="ic ic-sm" aria-hidden="true"><use href="#i-storefront"/></svg>
-                        Tashkilotlar
+                        <span class="appbar__text">Tashkilotlar</span>
                     </a>
+                    {% if user.is_superuser %}
+                    <a href="{% url 'founder_dashboard' %}" class="appbar__link"
+                       {% if request.resolver_match.url_name == 'founder_dashboard' %}aria-current="page"{% endif %}>
+                        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chart-bar"/></svg>
+                        <span class="appbar__text">Platforma</span>
+                    </a>
+                    {% endif %}
                 </nav>
                 <div class="appbar__user">
                     <span class="nav-user caption-2">{{ user.username }}</span>
@@ -469,7 +483,7 @@
                         {% csrf_token %}
                         <button type="submit" class="btn btn-ghost btn-sm">
                             <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sign-out"/></svg>
-                            Chiqish
+                            <span class="appbar__text">Chiqish</span>
                         </button>
                     </form>
                 </div>

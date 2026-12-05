@@ -1,10 +1,11 @@
 from django.urls import path
-from . import views
+from . import founder, views
 
 urlpatterns = [
     path('', views.home, name='home'),
     path('kabinet/', views.dashboard, name='dashboard'),
     path('maxfiylik/', views.privacy, name='privacy'),
+    path('founder/', founder.dashboard, name='founder_dashboard'),
     path('register/', views.register, name='register'),
     path('add/', views.add_organization, name='add_organization'),
     path('org/<uuid:org_id>/', views.organization_detail, name='org_detail'),

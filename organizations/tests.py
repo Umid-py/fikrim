@@ -459,3 +459,55 @@ class DashboardTests(TestCase):
         gen = reverse("generate_recommendation", args=[self.org.id])
         self.assertEqual(self.client.post(gen, {"davr": "oy"}).status_code, 404)
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+
+class FounderDashboardTests(TestCase):
+    def setUp(self):
+        self.founder = User.objects.create_user(username="founder", password="Password123!")
+        self.founder.is_superuser = True
+        self.founder.is_staff = True
+        self.founder.save()
+        self.owner = User.objects.create_user(username="kafe_egasi", password="Password123!")
+        self.org = Organization.objects.create(user=self.owner, name="Rayhon", org_type="kafe", address="Toshkent")
+        Feedback.objects.create(organization=self.org, text="Maxfiy matn osh sovuq", category="asosiy")
+        self.url = reverse("founder_dashboard")
+
+    def test_only_superuser_can_open(self):
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.client.force_login(self.founder)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_shows_counts_but_never_feedback_text(self):
+        self.client.force_login(self.founder)
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.context["users_total"], 2)
+        self.assertEqual(resp.context["orgs_total"], 1)
+        self.assertEqual(resp.context["fb_total"], 1)
+        self.assertEqual(resp.context["activation"], 50)
+        self.assertContains(resp, "Rayhon")
+        self.assertContains(resp, "kafe_egasi")
+        self.assertContains(resp, "Umumiy ovqatlanish")
+        self.assertNotContains(resp, "Maxfiy matn")
+
+    def test_every_period_renders(self):
+        self.client.force_login(self.founder)
+        for davr in ("kun", "oy", "6oy", "yil", "hammasi"):
+            self.assertEqual(self.client.get(self.url, {"davr": davr}).status_code, 200, davr)
+
+    def test_nav_link_only_for_founder(self):
+        self.client.force_login(self.owner)
+        self.assertNotContains(self.client.get(reverse("dashboard")), self.url)
+        self.client.force_login(self.founder)
+        self.assertContains(self.client.get(reverse("dashboard")), self.url)
+
+    def test_founder_qil_command(self):
+        from io import StringIO
+        from django.core.management import call_command
+        call_command("founder_qil", "kafe_egasi", stdout=StringIO())
+        self.owner.refresh_from_db()
+        self.assertTrue(self.owner.is_superuser)
+        call_command("founder_qil", "kafe_egasi", "--olib-tashlash", stdout=StringIO())
+        self.owner.refresh_from_db()
+        self.assertFalse(self.owner.is_superuser)

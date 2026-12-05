@@ -1,0 +1,18 @@
+{% comment %}
+    Ustunli grafik. Kontekst: cols (views.chart_columns), peak, empty_text.
+    Uslublar: partials/dash_styles.html
+{% endcomment %}
+<div class="chart" style="--gap: {% if cols|length > 20 %}2px{% else %}4px{% endif %};">
+    {% if peak %}<div class="chart__peak"><span class="caption-5 num">{{ peak }}</span></div>{% endif %}
+    {% for col in cols %}
+    <div class="col" tabindex="0" data-tip="{{ col.title }}" aria-label="{{ col.title }}">
+        {% for seg in col.segments %}<span class="cat-{{ seg.key }}" style="height: {{ seg.height|floatformat:'2u' }}%; animation-delay: {{ forloop.parentloop.counter0 }}0ms;"></span>{% endfor %}
+    </div>
+    {% endfor %}
+    {% if not peak %}
+    <div class="chart__empty body-6">{{ empty_text }}</div>
+    {% endif %}
+</div>
+<div class="chart__axis caption-5" aria-hidden="true" style="--gap: {% if cols|length > 20 %}2px{% else %}4px{% endif %};">
+    {% for col in cols %}<span>{% if col.show_label %}{{ col.label }}{% endif %}</span>{% endfor %}
+</div>

@@ -3,32 +3,11 @@
 {% block title %}{{ org.name }} - Fikrim{% endblock %}
 
 {% block extra_head %}
+{% include 'partials/dash_styles.html' %}
 <style>
     .od__head-meta { display: flex; gap: var(--s-75); align-items: flex-start; color: var(--ink-3); }
     .od__head-meta .ic { margin-top: 2px; }
     .slab-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-bottom: var(--s-300); flex-wrap: wrap; }
-
-    /* ---- Davr tanlash ---------------------------------------------------- */
-    .periodbar { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); flex-wrap: wrap; margin-bottom: var(--s-300); }
-    .seg { display: inline-flex; gap: var(--s-25); padding: var(--s-50); background: var(--concrete-2); border-radius: var(--r-lg); }
-    .seg a {
-        padding: var(--s-75) var(--s-200); border-radius: var(--r-sm);
-        font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); text-decoration: none;
-        transition: background-color 300ms var(--ease), color 300ms var(--ease);
-    }
-    .seg a:hover { color: var(--ink); }
-    .seg a[aria-current="page"] { background: var(--shade); color: var(--on-shade); }
-
-    /* ---- Ko'rsatkichlar qatori (bitta plita, ichi chiziq bilan bo'lingan) */
-    .stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
-    .stat { padding: var(--s-300); }
-    .stat + .stat { border-left: 1px solid var(--line); }
-    .stat__label { color: var(--ink-3); }
-    .stat__value { margin-top: var(--s-75); font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .stat__value--text { font-size: 18px; line-height: 28px; display: flex; gap: var(--s-75); align-items: flex-start; }
-    .stat__value--text::before { content: ""; width: 12px; height: 12px; margin-top: 8px; border-radius: 2px; background: var(--cat); flex-shrink: 0; }
-    .stat__note { margin-top: var(--s-50); color: var(--ink-3); }
-    .delta { display: inline-flex; align-items: center; gap: var(--s-25); font-weight: 600; color: var(--ink-2); }
 
     /* ---- Joylashuv ------------------------------------------------------- */
     .board {
@@ -38,24 +17,6 @@
     }
     .board__main, .board__side { display: flex; flex-direction: column; gap: var(--s-300); min-width: 0; }
     .board .slab + .slab { margin-top: 0; }
-
-    /* ---- Dinamika: ustunlar toifa bloklaridan yig'ilgan ------------------ */
-    .chart { position: relative; height: 200px; display: flex; align-items: flex-end; gap: var(--gap, 4px); padding-top: var(--s-200); border-bottom: 1px solid var(--line-strong); }
-    .chart__peak { position: absolute; top: 0; left: 0; right: 0; border-top: 1px dashed var(--line); }
-    .chart__peak span { position: absolute; right: 0; top: -18px; color: var(--ink-3); }
-    .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px; position: relative; outline-offset: 2px; }
-    .col span { display: block; background: var(--cat); border-radius: 2px; min-height: 3px; transform-origin: bottom; animation: rise 600ms var(--ease) both; }
-    .col:hover span, .col:focus-visible span { filter: brightness(1.15); }
-    .col:hover::after, .col:focus-visible::after {
-        content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-        background: var(--shade); color: var(--on-shade); padding: var(--s-50) var(--s-75); border-radius: var(--r-sm);
-        font-size: 12px; line-height: 16px; white-space: nowrap; z-index: 2; pointer-events: none;
-    }
-    .chart__axis { display: flex; gap: var(--gap, 4px); margin-top: var(--s-75); }
-    .chart__axis span { flex: 1; text-align: center; color: var(--ink-3); white-space: nowrap; overflow: visible; min-width: 0; }
-    .chart__empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); text-align: center; padding: var(--s-300); }
-    .legend { display: flex; flex-wrap: wrap; gap: var(--s-75) var(--s-200); margin-top: var(--s-300); }
-    @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
     /* ---- AI maslahati ---------------------------------------------------- */
     .advice { position: relative; }
@@ -145,15 +106,6 @@
         .a-list { order: 4; } .qr { order: 5; } .a-side-note { order: 6; }
     }
     @media (max-width: 760px) {
-        .stats { grid-template-columns: 1fr 1fr; }
-        .stat:nth-child(3) { border-left: 0; }
-        .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
-        .stat { padding: var(--s-200); }
-        .stat__value { font-size: 24px; line-height: 32px; }
-        .stat__value--text { font-size: 16px; line-height: 24px; }
-        .seg { width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); }
-        .seg a { padding: var(--s-75) var(--s-50); text-align: center; }
-        .chart { height: 160px; }
     }
 </style>
 {% endblock %}
@@ -256,20 +208,7 @@
                     <h2 class="heading-6" id="trend-title">Fikrlar dinamikasi</h2>
                     <span class="caption-5 faint">{% if davr == 'kun' %}Soatlar bo'yicha{% elif davr == 'oy' %}Kunlar bo'yicha{% elif davr == '6oy' %}Haftalar bo'yicha{% else %}Oylar bo'yicha{% endif %}</span>
                 </div>
-                <div class="chart" style="--gap: {% if trend|length > 20 %}2px{% else %}4px{% endif %};">
-                    {% if trend_peak %}<div class="chart__peak"><span class="caption-5 num">{{ trend_peak }}</span></div>{% endif %}
-                    {% for col in trend %}
-                    <div class="col" tabindex="0" data-tip="{{ col.title }}" aria-label="{{ col.title }}">
-                        {% for seg in col.segments %}<span class="cat-{{ seg.key }}" style="height: {{ seg.height|floatformat:'2u' }}%; animation-delay: {{ forloop.parentloop.counter0 }}0ms;"></span>{% endfor %}
-                    </div>
-                    {% endfor %}
-                    {% if not trend_peak %}
-                    <div class="chart__empty body-6">Bu davrda fikr yo'q. Yangi fikrlar kelishi bilan ustunlar o'sadi.</div>
-                    {% endif %}
-                </div>
-                <div class="chart__axis caption-5" aria-hidden="true" style="--gap: {% if trend|length > 20 %}2px{% else %}4px{% endif %};">
-                    {% for col in trend %}<span>{% if col.show_label %}{{ col.label }}{% endif %}</span>{% endfor %}
-                </div>
+                {% include 'partials/bar_chart.html' with cols=trend peak=trend_peak empty_text="Bu davrda fikr yo'q. Yangi fikrlar kelishi bilan ustunlar o'sadi." %}
                 <div class="legend caption-4">
                     {% for cat in categories %}<span class="badge cat-{{ cat.key }}">{{ cat.label }}</span>{% endfor %}
                 </div>
