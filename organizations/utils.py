@@ -8,6 +8,8 @@ import urllib.error
 
 from django.conf import settings
 
+from .org_types import sector_config
+
 logger = logging.getLogger(__name__)
 
 # O'lchangan javob vaqti barqaror ravishda 16-18 soniya. Limit 15 edi va
@@ -16,29 +18,49 @@ logger = logging.getLogger(__name__)
 REQUEST_TIMEOUT = 40
 
 # Ruxsat etilgan toifa kalitlari — modelda CATEGORY_CHOICES bilan mos
-ALLOWED_CATEGORIES = {'xodimlar', 'sharoit', 'tibbiy', 'moliyaviy', 'boshqa'}
-
-# Gemini ga yuboriladigan tizim ko'rsatmasi
-SYSTEM_PROMPT = (
-    "Sen tibbiy muassasalarga kelib tushgan bemor fikr-mulohazalarini tasniflovchi "
-    "yordamchisan. Har bir fikrni faqat bitta toifaga ajrat.\n\n"
-    "Toifalar:\n"
-    "- xodimlar — shifokor, hamshira, qabul xodimi, xizmat ko'rsatish madaniyati, "
-    "munosabat, muomala haqida\n"
-    "- sharoit — bino holati, tozalik, jihozlar, mebel, texnik ta'minot, "
-    "sovuq/issiqlik, Wi-Fi, navbat tizimi haqida\n"
-    "- tibbiy — davolash sifati, tashxis, dori-darmon, laboratoriya, "
-    "operatsiya, tibbiy xatolik haqida\n"
-    "- moliyaviy — narxlar, to'lov, sug'urta, ortiqcha pul undirish, "
-    "chegirma haqida\n"
-    "- boshqa — yuqoridagi toifalarga kirmagan fikrlar\n\n"
-    "Javobingda FAQAT toifa kalitini yoz (masalan: xodimlar). "
-    "Boshqa hech narsa yozma."
-)
+ALLOWED_CATEGORIES = {'xodimlar', 'sharoit', 'asosiy', 'moliyaviy', 'boshqa'}
 
 
-def classify_feedback(text: str):
+def build_prompt(org_type=None):
+    """Gemini uchun tizim ko'rsatmasini tashkilot sohasiga moslab tuzadi.
+
+    'xodimlar', 'sharoit', 'moliyaviy' va 'boshqa' hamma sohada bir xil
+    ma'noda. 'asosiy' esa tashkilotning bosh xizmati: shifoxonada
+    davolash, kafeda taom, o'quv markazida dars. Model aynan nimani
+    "asosiy" deb hisoblashini bilishi uchun soha va misollar beriladi.
+    """
+    soha = sector_config(org_type)
+    return (
+        "Sen tashkilotlarga QR kod orqali kelib tushgan mijoz "
+        "fikr-mulohazalarini tasniflovchi yordamchisan. "
+        f"Tashkilot sohasi: {soha['label']}. "
+        "Har bir fikrni faqat bitta toifaga ajrat.\n\n"
+        "Toifalar:\n"
+        "- xodimlar — xodimlar, ofitsiant, o'qituvchi, shifokor, administrator, "
+        "kassir va boshqa xodimlarning muomalasi, xushmuomalaligi, "
+        "xizmat ko'rsatish madaniyati, kutish va navbat\n"
+        "- sharoit — bino va xona holati, tozalik, gigiyena, hojatxona, "
+        "jihozlar, mebel, sovuq/issiqlik, konditsioner, Wi-Fi, avtoturargoh, "
+        "shovqin, xavfsizlik\n"
+        f"- asosiy — {soha['asosiy_label'].lower()}: {soha['asosiy_izoh']}\n"
+        "- moliyaviy — narxlar, to'lov, chek, ortiqcha pul undirish, "
+        "chegirma, aksiya, qimmatlik\n"
+        "- boshqa — yuqoridagi toifalarga kirmagan fikrlar\n\n"
+        "Javobingda FAQAT toifa kalitini yoz (masalan: xodimlar). "
+        "Boshqa hech narsa yozma."
+    )
+
+
+# Soha noma'lum bo'lganda ishlatiladigan umumiy ko'rsatma
+# (gemini_holati buyrug'i va eski import qilgan joylar uchun).
+SYSTEM_PROMPT = build_prompt()
+
+
+def classify_feedback(text: str, org_type=None):
     """Berilgan matnni Gemini API orqali toifaga ajratadi.
+
+    org_type berilsa, ko'rsatma tashkilot sohasiga moslanadi (masalan,
+    kafe uchun "asosiy" = taom sifati).
 
     Qaytaradi:
         str  — aniqlangan toifa kaliti (chin 'boshqa' ham shu yerga kiradi)
@@ -67,7 +89,7 @@ def classify_feedback(text: str):
         "contents": [
             {
                 "parts": [
-                    {"text": f"{SYSTEM_PROMPT}\n\nFikr matni:\n{text}"}
+                    {"text": f"{build_prompt(org_type)}\n\nFikr matni:\n{text}"}
                 ]
             }
         ],
@@ -151,7 +173,7 @@ def classify_feedback_async(feedback_id):
     """Fikrni fon oqimida toifalab, yozuvni yangilaydi.
 
     Gemini javobi taxminan 17 soniyada keladi. Agar tasniflash fikr
-    yuborish so'rovining ichida bajarilsa, bemor shuncha vaqt kutadi va
+    yuborish so'rovining ichida bajarilsa, foydalanuvchi shuncha vaqt kutadi va
     sahifa qotib qolgandek ko'rinadi. Shuning uchun fikr avval saqlanadi,
     toifa esa keyin fonda yangilanadi.
     """
@@ -167,8 +189,8 @@ def classify_feedback_async(feedback_id):
         # ko'rinadi va sababni aniqlab bo'lmaydi.
         logger.info("Fikr %s: fon toifalash boshlandi", feedback_id)
         try:
-            fikr = Feedback.objects.get(pk=feedback_id)
-            toifa = classify_feedback(fikr.text)
+            fikr = Feedback.objects.select_related('organization').get(pk=feedback_id)
+            toifa = classify_feedback(fikr.text, fikr.organization.org_type)
             if toifa is None:
                 # classified_at NULL bo'lib qoladi, ya'ni classify_pending
                 # buni keyinroq o'zi topib qayta uradi. Fikr yo'qolmaydi.

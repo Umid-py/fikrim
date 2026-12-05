@@ -45,6 +45,7 @@ class Command(BaseCommand):
         # eng dolzarb bo'lganlari tasniflanadi.
         fikrlar = list(
             Feedback.objects
+            .select_related('organization')
             .filter(classified_at__isnull=True)
             .order_by('-created_at')[:limit]
         )
@@ -63,7 +64,7 @@ class Command(BaseCommand):
         aniqlangan = 0
         yiqilgan = 0
         for fikr in fikrlar:
-            toifa = classify_feedback(fikr.text)
+            toifa = classify_feedback(fikr.text, fikr.organization.org_type)
 
             if toifa is None:
                 yiqilgan += 1

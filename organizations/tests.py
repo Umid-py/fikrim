@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 from PIL import Image
 
@@ -142,3 +142,121 @@ class ImageValidationAndSanitizeTests(SimpleTestCase):
 
 
 
+
+
+class OrgTypesTests(SimpleTestCase):
+    def test_type_keys_are_unique_and_fit_field(self):
+        from .org_types import SECTORS, TYPE_TO_SECTOR
+
+        jami = sum(len(s['turlar']) for s in SECTORS.values())
+        self.assertEqual(jami, len(TYPE_TO_SECTOR), "Tur kaliti takrorlangan")
+        for kalit in TYPE_TO_SECTOR:
+            self.assertLessEqual(len(kalit), 50)
+
+    def test_legacy_medical_keys_still_exist(self):
+        from .org_types import sector_for
+
+        for kalit in ('xususiy_kasalxona', 'davlat_shifoxonasi', 'xususiy_klinika'):
+            self.assertEqual(sector_for(kalit), 'tibbiyot')
+
+    def test_unknown_type_falls_back_to_boshqa(self):
+        from .org_types import sector_for
+
+        self.assertEqual(sector_for('mavjud_emas'), 'boshqa')
+
+    def test_prompt_adapts_to_sector(self):
+        from .utils import build_prompt
+
+        kafe = build_prompt('kafe')
+        self.assertIn("Umumiy ovqatlanish", kafe)
+        self.assertIn("taom va ichimliklar sifati", kafe)
+        self.assertNotIn("dori-darmon", kafe)
+        self.assertIn("dori-darmon", build_prompt('xususiy_klinika'))
+        self.assertIn("o'yin kompyuterlari", build_prompt('game_center'))
+
+
+class MultiSectorTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="egasi", password="Password123!")
+        self.client.force_login(self.user)
+
+    def test_can_create_cafe_and_type_list_is_grouped(self):
+        resp = self.client.get(reverse("add_organization"))
+        self.assertContains(resp, '<optgroup label="Umumiy ovqatlanish">', html=False)
+        self.assertContains(resp, "Game center / kompyuter klubi")
+
+        resp = self.client.post(reverse("add_organization"), {
+            "name": "Rayhon kafe", "org_type": "kafe", "address": "Toshkent",
+        })
+        org = Organization.objects.get(name="Rayhon kafe")
+        self.assertRedirects(resp, reverse("org_detail", args=[org.id]))
+        self.assertEqual(org.get_org_type_display(), "Kafe")
+
+    def test_dashboard_shows_sector_specific_category_label(self):
+        org = Organization.objects.create(
+            user=self.user, name="Rayhon", org_type="kafe", address="Toshkent"
+        )
+        Feedback.objects.create(organization=org, text="Osh sovuq edi", category="asosiy")
+        resp = self.client.get(reverse("org_detail", args=[org.id]))
+        self.assertContains(resp, "Taom va ichimliklar sifati")
+        self.assertNotContains(resp, "Tibbiy xizmat")
+
+        klinika = Organization.objects.create(
+            user=self.user, name="Shifo", org_type="xususiy_klinika", address="Toshkent"
+        )
+        Feedback.objects.create(organization=klinika, text="Dori yo'q", category="asosiy")
+        resp = self.client.get(reverse("org_detail", args=[klinika.id]))
+        self.assertContains(resp, "Tibbiy xizmat va dori-darmon")
+
+    @patch("organizations.utils.classify_feedback", return_value="asosiy")
+    def test_background_classifier_passes_org_type(self, mock_classify):
+        from .utils import classify_feedback_async
+
+        org = Organization.objects.create(
+            user=self.user, name="Cyber", org_type="game_center", address="Toshkent"
+        )
+        fikr = Feedback.objects.create(organization=org, text="Kompyuterlar qotyapti")
+        with patch("organizations.utils.threading.Thread") as thread_cls:
+            classify_feedback_async(fikr.pk)
+            ish = thread_cls.call_args.kwargs["target"]
+        with patch("django.db.connection.close"):
+            ish()
+        mock_classify.assert_called_once_with("Kompyuterlar qotyapti", "game_center")
+        fikr.refresh_from_db()
+        self.assertEqual(fikr.category, "asosiy")
+        self.assertIsNotNone(fikr.classified_at)
+
+
+class TibbiyToAsosiyMigrationTests(TransactionTestCase):
+    """0007 migratsiyasi eski 'tibbiy' fikrlarni 'asosiy' ga o'tkazadi."""
+
+    oldin = [('organizations', '0006_feedback_classified_at')]
+    keyin = [('organizations', '0007_kop_sohali_tashkilotlar')]
+
+    def test_tibbiy_category_is_renamed(self):
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.oldin)
+        apps = executor.loader.project_state(self.oldin).apps
+        OldUser = apps.get_model('auth', 'User')
+        OldOrg = apps.get_model('organizations', 'Organization')
+        OldFeedback = apps.get_model('organizations', 'Feedback')
+        org = OldOrg.objects.create(
+            user=OldUser.objects.create(username='eski'),
+            name='Eski klinika', org_type='xususiy_klinika', address='Toshkent',
+        )
+        tibbiy = OldFeedback.objects.create(organization=org, text='Dori', category='tibbiy')
+        xodim = OldFeedback.objects.create(organization=org, text='Qo\'pol', category='xodimlar')
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(self.keyin)
+
+        self.assertEqual(Feedback.objects.get(pk=tibbiy.pk).category, 'asosiy')
+        self.assertEqual(Feedback.objects.get(pk=xodim.pk).category, 'xodimlar')
+        self.assertEqual(
+            Feedback.objects.get(pk=tibbiy.pk).category_label,
+            "Tibbiy xizmat va dori-darmon",
+        )

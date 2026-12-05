@@ -115,7 +115,7 @@
                             <div class="row-between" style="align-items: flex-start; gap: 0.5rem;">
                                 <p style="margin: 0 0 0.35rem; flex: 1;">{{ feedback.text }}</p>
                                 <span class="badge badge-{{ feedback.category }}">
-                                    {{ feedback.get_category_display }}
+                                    {{ feedback.category_label }}
                                 </span>
                             </div>
                             {% if feedback.images.all %}

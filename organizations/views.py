@@ -56,7 +56,8 @@ def organization_detail(request, org_id):
 
     # Toifa bo'yicha filtrlash (URL parametri: ?category=xodimlar)
     selected_category = request.GET.get('category', '')
-    if selected_category and selected_category in dict(Feedback.CATEGORY_CHOICES):
+    category_choices = org.category_choices()
+    if selected_category and selected_category in dict(category_choices):
         feedbacks = feedbacks.filter(category=selected_category)
 
     # Har bir toifadagi fikrlar soni — statistika uchun
@@ -68,9 +69,10 @@ def organization_detail(request, org_id):
     stats_dict = {item['category']: item['count'] for item in category_stats}
     total_count = sum(stats_dict.values())
 
-    # Template uchun qulay formatda toifalar ro'yxati
+    # Template uchun qulay formatda toifalar ro'yxati. 'asosiy' toifa nomi
+    # tashkilot sohasiga moslangan (kafe — taom, o'quv markazi — dars).
     categories = []
-    for key, label in Feedback.CATEGORY_CHOICES:
+    for key, label in category_choices:
         categories.append({
             'key': key,
             'label': label,
@@ -151,18 +153,18 @@ def submit_feedback(request, org_id):
             feedback.organization = org
             feedback.save()
             # Har bir rasm saqlashdan oldin tozalanadi: EXIF ichidagi GPS
-            # koordinatalari va telefon ma'lumotlari bemorning anonimligini
+            # koordinatalari va telefon ma'lumotlari mijozning anonimligini
             # buzib qo'yishi mumkin.
             for rasm in rasmlar:
                 FeedbackImage.objects.create(
                     feedback=feedback, image=sanitize_image(rasm)
                 )
             # Toifalash fonda bajariladi: Gemini javobi ~17 soniya oladi va
-            # bemor uni kutib turmasligi kerak. Fikr darhol saqlanadi,
+            # mijoz uni kutib turmasligi kerak. Fikr darhol saqlanadi,
             # toifa esa bir necha soniyadan keyin yangilanadi.
             classify_feedback_async(feedback.pk)
             # Sessiyada faqat joriy brauzerning oxirgi fikrini saqlaymiz:
-            # bemor "Bekor qilish" va "Yana fikr bildirish" tugmalaridan
+            # mijoz "Bekor qilish" va "Yana fikr bildirish" tugmalaridan
             # boshqa birovning fikrini o'chira olmasligi uchun.
             request.session['last_feedback_id'] = feedback.pk
             request.session['last_feedback_org_id'] = str(org.id)

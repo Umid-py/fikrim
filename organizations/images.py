@@ -1,9 +1,9 @@
-"""Bemor yuborgan rasmni anonim va yengil holga keltirish.
+"""Mijoz yuborgan rasmni anonim va yengil holga keltirish.
 
 Telefonda olingan rasm o'zi bilan EXIF ma'lumotlarini olib yuradi: GPS
 koordinatalari, telefon modeli va seriya raqami, aniq sana-vaqt. Bizning
-mahsulotimiz bemorga mutlaqo anonimlik va'da qilgani uchun bu ma'lumotlar
-bazaga tushmasligi shart — aks holda shifoxona rahbari rasmni yuklab olib,
+mahsulotimiz mijozga mutlaqo anonimlik va'da qilgani uchun bu ma'lumotlar
+bazaga tushmasligi shart — aks holda tashkilot rahbari rasmni yuklab olib,
 uni kim va qayerdan yuborganini taxmin qila oladi.
 
 Shuning uchun rasm saqlashdan oldin butunlay qayta yoziladi: Pillow yangi
@@ -26,7 +26,7 @@ JPEG_QUALITY = 82
 
 # Bitta fikrga biriktirish mumkin bo'lgan rasmlar soni. Har bir rasm
 # alohida qayta ishlanib R2 ga yuklanadi, shuning uchun son cheksiz
-# bo'lsa bemor javobni uzoq kutadi.
+# bo'lsa mijoz javobni uzoq kutadi.
 MAX_IMAGES = 10
 
 # Vercel Functions HTTP so'rov tanasi limiti 4.5 MB. Brauzer yuborishdan

@@ -2,13 +2,13 @@ from django.db import models
 from django.contrib.auth.models import User
 import uuid
 
+from .org_types import ORG_TYPE_CHOICES, sector_config
+
+
 class Organization(models.Model):
-    # Birinchi bosqichda faqat tibbiy muassasalar bilan ishlaymiz.
-    ORG_TYPES = [
-        ('xususiy_kasalxona', 'Xususiy kasalxona'),
-        ('davlat_shifoxonasi', 'Davlat shifoxonasi'),
-        ('xususiy_klinika', 'Xususiy klinika'),
-    ]
+    # Turlar ro'yxati sohalar bo'yicha guruhlangan va org_types.py da
+    # saqlanadi: shifoxona, kafe, o'quv markazi, game center va boshqalar.
+    ORG_TYPES = ORG_TYPE_CHOICES
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='organizations')
@@ -23,14 +23,35 @@ class Organization(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def sector(self):
+        """Tashkilot sohasining sozlamalari (org_types.SECTORS dan)."""
+        return sector_config(self.org_type)
+
+    def category_choices(self):
+        """Shu tashkilot uchun toifalar ro'yxati.
+
+        Toifa kalitlari hamma sohada bir xil (statistika va filtr shunga
+        tayanadi), faqat 'asosiy' toifaning nomi sohaga qarab o'zgaradi:
+        shifoxonada "Tibbiy xizmat", kafeda "Taom va ichimliklar sifati".
+        """
+        asosiy = self.sector['asosiy_label']
+        return [
+            (kalit, asosiy if kalit == 'asosiy' else nom)
+            for kalit, nom in Feedback.CATEGORY_CHOICES
+        ]
+
 
 class Room(models.Model):
-    """Bemorlar xonasi. Har bir xonaning o'z QR kodi bo'ladi."""
+    """Tashkilot ichidagi joy: xona, stol, kabinet yoki zal.
+
+    Har bir joyning o'z QR kodi bo'ladi.
+    """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='rooms')
-    number = models.CharField(max_length=32, verbose_name="Xona raqami")
-    name = models.CharField(max_length=120, blank=True, verbose_name="Bo'lim yoki izoh")
+    number = models.CharField(max_length=32, verbose_name="Joy raqami (xona, stol, kabinet)")
+    name = models.CharField(max_length=120, blank=True, verbose_name="Bo'lim, zal yoki izoh")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -41,14 +62,21 @@ class Room(models.Model):
         ordering = ['created_at']
 
     def __str__(self):
-        return f"{self.number}-xona"
+        # "-xona" qo'shimchasi kafe stoli yoki o'quv auditoriyasiga mos
+        # kelmaydi, shuning uchun neytral ko'rinish ishlatiladi.
+        if self.name:
+            return f"№{self.number} ({self.name})"
+        return f"№{self.number}"
 
 
 class Feedback(models.Model):
     CATEGORY_CHOICES = [
         ('xodimlar', 'Xodimlar va xizmat ko\'rsatish'),
         ('sharoit', 'Texnik ta\'minot va sharoitlar'),
-        ('tibbiy', 'Tibbiy xizmat va dori-darmon'),
+        # Tashkilotning asosiy xizmati: shifoxonada davolash, kafeda taom,
+        # o'quv markazida dars. Panelda nomi sohaga moslab ko'rsatiladi
+        # (Organization.category_choices). Avval kalit 'tibbiy' edi.
+        ('asosiy', 'Asosiy xizmat sifati'),
         ('moliyaviy', 'Moliyaviy masalalar va narxlar'),
         ('boshqa', 'Boshqa masalalar'),
     ]
@@ -84,7 +112,7 @@ class Feedback(models.Model):
     )
     # Takrorlanishni aniqlash uchun sha256(salt + xona + IP). Xom IP manzil
     # bazaga yozilmaydi va hashdan qayta tiklab bo'lmaydi, shuning uchun
-    # bemor anonim qoladi.
+    # fikr egasi anonim qoladi.
     submitter_hash = models.CharField(max_length=64, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -93,6 +121,17 @@ class Feedback(models.Model):
 
     def __str__(self):
         return f"Feedback for {self.organization.name} at {self.created_at}"
+
+    @property
+    def category_label(self):
+        """Toifa nomi tashkilot sohasiga moslangan holda.
+
+        org.feedbacks orqali olingan fikrlarda self.organization keshda
+        turadi, shuning uchun qo'shimcha so'rov yuborilmaydi.
+        """
+        if self.category == 'asosiy':
+            return self.organization.sector['asosiy_label']
+        return self.get_category_display()
 
 
 class FeedbackImage(models.Model):
@@ -110,7 +149,7 @@ class FeedbackImage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        # Bemor tanlagan tartib saqlanadi
+        # Foydalanuvchi tanlagan tartib saqlanadi
         ordering = ['created_at', 'id']
 
     def __str__(self):

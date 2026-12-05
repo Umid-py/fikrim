@@ -1,6 +1,6 @@
 # Fikrim — Loyiha arxitekturasi va infratuzilma qo‘llanmasi
 
-**Fikrim** — tibbiy muassasalar uchun QR kod orqali bemorlardan mutlaqo anonim fikr-mulohaza va rasm qabul qiluvchi, ularni Gemini AI yordamida avtomatik toifalarga ajratuvchi Django veb-ilovasi.
+**Fikrim** — shifoxona, kafe, restoran, o‘quv markazi, game center va boshqa tashkilotlar uchun QR kod orqali mijozlardan mutlaqo anonim fikr-mulohaza va rasm qabul qiluvchi, ularni Gemini AI yordamida avtomatik toifalarga ajratuvchi Django veb-ilovasi.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    Bemor["Bemor (Telefon / QR)"] -->|1. HTTPS so'rov| Vercel["Vercel (Django WSGI + CDN)"]
+    Mijoz["Mijoz (Telefon / QR)"] -->|1. HTTPS so'rov| Vercel["Vercel (Django WSGI + CDN)"]
     Rahbar["Rahbar / Admin"] -->|1. HTTPS so'rov| Vercel
 
     Vercel -->|2. SQL so'rovlar / Pooler 6543| Supabase[("Supabase PostgreSQL")]
@@ -25,8 +25,13 @@ flowchart LR
 | **Django (Backend + UI)** | Autentifikatsiya, tashkilotlarni boshqarish, dinamik QR kod (PNG) generatsiyasi, rasmni EXIF/GPS dan tozalash, AI toifalashni boshqarish, Chart.js grafiklar uchun ma’lumot tayyorlash | [`core/settings.py`](core/settings.py), [`organizations/views.py`](organizations/views.py), [`organizations/models.py`](organizations/models.py), [`organizations/images.py`](organizations/images.py), [`organizations/utils.py`](organizations/utils.py) |
 | **Vercel** | Django ilovasini **Fluid Compute** (Python serverless funksiya) sifatida ishlatadi, statik fayllarni (`static/logo.png`, CSS) CDN orqali tarqatadi, HTTPS va domenni (`*.vercel.app`) ta’minlaydi | [`core/wsgi.py`](core/wsgi.py), [`requirements.txt`](requirements.txt), [`runtime.txt`](runtime.txt) |
 | **Supabase** | **PostgreSQL** ma’lumotlar bazasi vazifasini bajaradi: foydalanuvchilar, tashkilotlar (`Organization`), xonalar (`Room`), fikrlar (`Feedback`), rasm manzillari (`FeedbackImage`) va toifa natijalari (`category`, `classified_at`) shu yerda saqlanadi | [`core/settings.py`](core/settings.py) (`DATABASE_URL` / `POSTGRES_URL`) |
-| **Cloudflare R2** | Bemor yuborgan rasmlarni (faylning o‘zini) S3-mos API orqali saqlaydi va tashqi trafik to‘lovisiz (`pub-*.r2.dev`) brauzerga uzatadi. Vercel diski *read-only* bo‘lgani uchun rasmlar shu yerda saqlanadi | [`core/settings.py`](core/settings.py) (`S3Storage`), [`organizations/images.py`](organizations/images.py) |
-| **Google Gemini API** | Fikr matnini 5 ta toifadan biriga ajratadi: `xodimlar`, `sharoit`, `tibbiy`, `moliyaviy`, `boshqa` | [`organizations/utils.py`](organizations/utils.py) (`classify_feedback`) |
+| **Cloudflare R2** | Mijoz yuborgan rasmlarni (faylning o‘zini) S3-mos API orqali saqlaydi va tashqi trafik to‘lovisiz (`pub-*.r2.dev`) brauzerga uzatadi. Vercel diski *read-only* bo‘lgani uchun rasmlar shu yerda saqlanadi | [`core/settings.py`](core/settings.py) (`S3Storage`), [`organizations/images.py`](organizations/images.py) |
+| **Google Gemini API** | Fikr matnini 5 ta toifadan biriga ajratadi: `xodimlar`, `sharoit`, `asosiy`, `moliyaviy`, `boshqa`. `asosiy` — tashkilotning bosh xizmati, nomi va Gemini ko‘rsatmasi sohaga moslanadi (shifoxona — tibbiy xizmat, kafe — taom sifati, o‘quv markazi — ta’lim sifati) | [`organizations/utils.py`](organizations/utils.py) (`classify_feedback`), [`organizations/org_types.py`](organizations/org_types.py) |
+
+
+### Tashkilot turlari
+
+Turlar ro‘yxati [`organizations/org_types.py`](organizations/org_types.py) da, OKED (NACE Rev.2) ning mijozga xizmat ko‘rsatuvchi bo‘limlari asosida 12 ta sohaga guruhlangan: tibbiyot, umumiy ovqatlanish, ta’lim, ko‘ngilochar, go‘zallik va sport, savdo, mehmonxona, transport, bank va moliya, davlat xizmatlari, maishiy xizmatlar, boshqa. Yangi tur qo‘shish uchun shu faylga bitta qator yozish kifoya (migratsiya `choices` o‘zgargani uchun kerak bo‘ladi, lekin bazaga ta’sir qilmaydi).
 
 ---
 
@@ -37,8 +42,8 @@ flowchart LR
 2. Yangi tashkilot qo‘shadi (`/add/`) — ma’lumot **Supabase PostgreSQL** ga yoziladi.
 3. Tashkilot sahifasida (`/org/<uuid>/`) QR kod so‘ralganda Django `organization_qr` view’i QR rasmni xotirada (`BytesIO`) generatsiya qilib PNG qaytaradi — QR fayli diskda yoki R2’da saqlanmaydi.
 
-### B. Bemor fikr va rasm yuborishi
-1. Bemor QR kodni skaner qiladi va `/feedback/<uuid>/` sahifasini ochadi (login talab qilinmaydi).
+### B. Mijoz fikr va rasm yuborishi
+1. Mijoz QR kodni skaner qiladi va `/feedback/<uuid>/` sahifasini ochadi (login talab qilinmaydi).
 2. Matn va ixtiyoriy ravishda 10 tagacha rasm tanlab yuboradi.
 3. **Anonimlashtirish va rasmni tayyorlash (`organizations/images.py`):**
    - `validate_images()` rasmlar soni (`MAX_IMAGES = 10`) va umumiy hajmini (`MAX_TOTAL_MB = 50`) tekshiradi *(eslatma: Vercel HTTP limiti 4.5 MB bo‘lgani uchun amalda yuklama 4.5 MB dan oshmasligi kerak)*.
@@ -104,10 +109,10 @@ flowchart LR
 ### 4) Google Gemini API — **Free Tier**
 | Ko‘rsatkich | Cheklov | Izoh / Loyihaga ta’siri |
 | :--- | :--- | :--- |
-| **RPM (daqiqalik so‘rov)** | Modelga qarab ~**10–15 RPM** (Flash) | Bir vaqtda ko‘p bemor yuborsa `429` qaytishi mumkin |
+| **RPM (daqiqalik so‘rov)** | Modelga qarab ~**10–15 RPM** (Flash) | Bir vaqtda ko‘p mijoz yuborsa `429` qaytishi mumkin |
 | **TPM (daqiqalik token)** | **250,000 input token / min** | Fikr matnlari qisqa bo‘lgani uchun juda katta zaxira bor |
 | **RPD (kunlik so‘rov)** | Model versiyasiga bog‘liq (cheklangan) | Jonli limitlarni `aistudio.google.com/rate-limit` dan tekshirish kerak |
-| **Maxfiylik** | Ma’lumotlar modelni o‘qitishda ishlatilishi mumkin | Shu sabab bemor fikrida shaxsiy ma’lumot yozmaslik eslatmasi saqlanishi kerak |
+| **Maxfiylik** | Ma’lumotlar modelni o‘qitishda ishlatilishi mumkin | Shu sabab mijoz fikrida shaxsiy ma’lumot yozmaslik eslatmasi saqlanishi kerak |
 
 ---
 
