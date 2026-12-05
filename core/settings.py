@@ -233,6 +233,11 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
+        'django.request': {
+            'handlers': ['konsol'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
     },
 }
 
@@ -242,10 +247,15 @@ LOGGING = {
 # rasmlar u yerda saqlanmaydi — QR kodlardan farqli, rasmni qayta
 # generatsiya qilib bo'lmaydi. R2 S3 bilan mos, shuning uchun django-storages
 # ning S3 backend'i ishlatiladi.
-R2_ACCESS_KEY_ID = os.environ.get('R2_ACCESS_KEY_ID', '')
-R2_SECRET_ACCESS_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '')
-R2_BUCKET_NAME = os.environ.get('R2_BUCKET_NAME', '')
-R2_ENDPOINT_URL = os.environ.get('R2_ENDPOINT_URL', '')
+R2_ACCESS_KEY_ID = os.environ.get('R2_ACCESS_KEY_ID', '').strip()
+R2_SECRET_ACCESS_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '').strip()
+R2_BUCKET_NAME = os.environ.get('R2_BUCKET_NAME', '').strip()
+R2_ENDPOINT_URL = os.environ.get('R2_ENDPOINT_URL', '').strip().rstrip('/')
+if R2_ENDPOINT_URL and not R2_ENDPOINT_URL.startswith(('http://', 'https://')):
+    R2_ENDPOINT_URL = f"https://{R2_ENDPOINT_URL}"
+if R2_BUCKET_NAME and R2_ENDPOINT_URL.endswith(f"/{R2_BUCKET_NAME}"):
+    R2_ENDPOINT_URL = R2_ENDPOINT_URL[: -(len(R2_BUCKET_NAME) + 1)]
+
 # Bucket'ning ommaviy manzili. django-storages faqat host nomini kutadi,
 # Cloudflare panelidan nusxa olinganda esa manzil "https://" bilan keladi.
 # Ikkala shakl ham ishlashi uchun sxema va oxirgi chiziq olib tashlanadi —
@@ -263,6 +273,8 @@ _R2_SOZLANGAN = all([
 ])
 
 if _R2_SOZLANGAN:
+    from botocore.config import Config as BotoConfig
+
     STORAGES = {
         'default': {
             'BACKEND': 'storages.backends.s3.S3Storage',
@@ -273,6 +285,17 @@ if _R2_SOZLANGAN:
                 'endpoint_url': R2_ENDPOINT_URL,
                 'region_name': 'auto',
                 'signature_version': 's3v4',
+                'addressing_style': 'path',
+                # boto3 1.36+ sukut bo'yicha PutObject ga yangi AWS checksum
+                # sarlavhalarini qo'shadi; Cloudflare R2 esa ularni rad etib
+                # ClientError (500) berishi mumkin. Shu sabab 'when_required'
+                # rejimini majburiy qilamiz.
+                'client_config': BotoConfig(
+                    signature_version='s3v4',
+                    s3={'addressing_style': 'path'},
+                    request_checksum_calculation='when_required',
+                    response_checksum_validation='when_required',
+                ),
                 # R2 ACL'ni qo'llab-quvvatlamaydi, ommaviy kirish bucket
                 # sozlamasidan beriladi.
                 'default_acl': None,
