@@ -296,3 +296,166 @@ class PublicPagesTests(TestCase):
         resp = self.client.get(reverse("dashboard"))
         self.assertContains(resp, "Rayhon")
         self.assertContains(resp, 'class="cat-asosiy"')
+
+
+class PeriodTests(SimpleTestCase):
+    def test_bucket_counts(self):
+        from . import periods
+        self.assertEqual(len(periods.buckets('kun')), 24)
+        self.assertEqual(len(periods.buckets('oy')), 30)
+        self.assertEqual(len(periods.buckets('6oy')), 26)
+        self.assertEqual(len(periods.buckets('yil')), 12)
+
+    def test_unknown_period_falls_back_to_month(self):
+        from . import periods
+        self.assertEqual(periods.normalize('xato'), 'oy')
+
+    def test_trend_places_rows_in_buckets(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from . import periods
+        now = timezone.now()
+        rows = [(now, 'sharoit'), (now, 'asosiy'), (now - timedelta(days=2), 'xodimlar'),
+                (now - timedelta(days=400), 'boshqa')]
+        cols, peak = periods.trend('oy', rows)
+        self.assertEqual(peak, 2)
+        self.assertEqual(cols[-1]['total'], 2)
+        self.assertEqual(sum(c['total'] for c in cols), 3)
+
+    def test_previous_window_has_same_elapsed_length(self):
+        from . import periods
+        start, prev_start, prev_end = periods.window('kun')
+        self.assertEqual(start - prev_start, __import__('datetime').timedelta(days=1))
+        self.assertLessEqual(prev_end, start)
+
+
+class AdviceCleaningTests(SimpleTestCase):
+    def test_invalid_values_are_normalised(self):
+        from .ai_advice import clean_content
+        data = clean_content({
+            'summary': '  Umumiy   holat  ',
+            'strengths': ['Yaxshi', ''],
+            'issues': [{'title': 'Tozalik', 'detail': 'x', 'category': 'nomalum',
+                        'mentions': 'abc', 'priority': 'shoshilinch'}, {'title': ''}],
+            'actions': [{'action': 'Jadval osish', 'reason': 'y', 'when': 'ertaga'}],
+        })
+        self.assertEqual(data['summary'], 'Umumiy holat')
+        self.assertEqual(data['strengths'], ['Yaxshi'])
+        self.assertEqual(len(data['issues']), 1)
+        self.assertEqual(data['issues'][0]['category'], 'boshqa')
+        self.assertEqual(data['issues'][0]['priority'], "o'rta")
+        self.assertEqual(data['issues'][0]['mentions'], 0)
+        self.assertEqual(data['actions'][0]['when'], 'shu hafta')
+
+    def test_empty_summary_is_an_error(self):
+        from .ai_advice import AdviceError, clean_content
+        with self.assertRaises(AdviceError):
+            clean_content({'summary': '', 'strengths': [], 'issues': [], 'actions': []})
+
+
+ADVICE = {
+    'summary': 'Tozalik haqida fikrlar ko\'p.',
+    'strengths': ['Taom mazali'],
+    'issues': [{'title': 'Stollar iflos', 'detail': 'Uch fikrda', 'category': 'sharoit',
+                'mentions': 3, 'priority': 'yuqori'}],
+    'actions': [{'action': 'Tozalash jadvalini osing', 'reason': 'Tozalik fikrlari', 'when': 'bugun'}],
+}
+
+
+class DashboardTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.user = User.objects.create_user(username="rahbar5", password="Password123!")
+        self.org = Organization.objects.create(user=self.user, name="Rayhon", org_type="kafe", address="Toshkent")
+        self.client.force_login(self.user)
+        now = timezone.now()
+        self.eski = Feedback.objects.create(organization=self.org, text="Qadimgi fikr osh haqida", category="asosiy")
+        Feedback.objects.filter(pk=self.eski.pk).update(created_at=now - timedelta(days=60))
+        for i in range(3):
+            Feedback.objects.create(organization=self.org, text=f"Stol iflos {i}", category="sharoit", classified_at=now)
+        self.url = reverse("org_detail", args=[self.org.id])
+
+    def test_period_scopes_stats_and_list(self):
+        resp = self.client.get(self.url, {"davr": "oy"})
+        self.assertEqual(resp.context["total_count"], 3)
+        self.assertNotContains(resp, "Qadimgi fikr")
+        resp = self.client.get(self.url, {"davr": "yil"})
+        self.assertEqual(resp.context["total_count"], 4)
+        self.assertContains(resp, "Qadimgi fikr")
+
+    def test_every_period_renders(self):
+        for davr in ("kun", "oy", "6oy", "yil", "hammasi"):
+            resp = self.client.get(self.url, {"davr": davr})
+            self.assertEqual(resp.status_code, 200, davr)
+            self.assertContains(resp, "Fikrlar dinamikasi")
+
+    def test_search_and_sort(self):
+        resp = self.client.get(self.url, {"davr": "yil", "q": "osh"})
+        self.assertEqual(resp.context["filtered_count"], 1)
+        resp = self.client.get(self.url, {"davr": "yil", "tartib": "eski"})
+        self.assertEqual(resp.context["feedbacks"][0].pk, self.eski.pk)
+
+    def test_pagination(self):
+        for i in range(25):
+            Feedback.objects.create(organization=self.org, text=f"Fikr {i}", category="boshqa")
+        resp = self.client.get(self.url)
+        self.assertEqual(len(resp.context["feedbacks"]), 20)
+        self.assertIsNotNone(resp.context["pagination"]["next"])
+        resp = self.client.get(self.url, {"page": 2})
+        self.assertEqual(len(resp.context["feedbacks"]), 8)
+
+    @patch("organizations.ai_advice.request_advice", return_value=ADVICE)
+    def test_generate_saves_and_reuses_recommendation(self, mock_ai):
+        from .models import Recommendation
+        gen = reverse("generate_recommendation", args=[self.org.id])
+        resp = self.client.post(gen, {"davr": "oy"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertContains(resp, "Stollar iflos")
+        self.assertContains(resp, "Tozalash jadvalini osing")
+        self.assertEqual(Recommendation.objects.count(), 1)
+        mock_ai.assert_called_once()
+        prompt = mock_ai.call_args.args[0]
+        self.assertIn("Stol iflos", prompt)
+        self.assertNotIn("Qadimgi fikr", prompt)
+
+        # Yangi fikr yo'q: Gemini qayta chaqirilmaydi
+        resp = self.client.post(gen, {"davr": "oy"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertContains(resp, "oxirgi tavsiya amalda")
+        mock_ai.assert_called_once()
+
+        # Yangi fikr keldi: sahifa eskirganini ko'rsatadi
+        Feedback.objects.create(organization=self.org, text="Yangi", category="boshqa")
+        page = self.client.get(self.url)
+        self.assertContains(page, "ta yangi fikr keldi")
+
+    @patch("organizations.ai_advice.request_advice")
+    def test_too_few_feedbacks_skips_ai(self, mock_ai):
+        Feedback.objects.filter(organization=self.org, category="sharoit").first().delete()
+        gen = reverse("generate_recommendation", args=[self.org.id])
+        resp = self.client.post(gen, {"davr": "oy"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertContains(resp, "kamida 3 ta fikr kerak")
+        mock_ai.assert_not_called()
+
+    @patch("organizations.ai_advice.request_advice")
+    def test_ai_error_is_shown_and_nothing_saved(self, mock_ai):
+        from .ai_advice import AdviceError
+        from .models import Recommendation
+        mock_ai.side_effect = AdviceError("Sun'iy intellekt javob bermadi.")
+        gen = reverse("generate_recommendation", args=[self.org.id])
+        resp = self.client.post(gen, {"davr": "oy"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertContains(resp, "Sun&#x27;iy intellekt javob bermadi.")
+        self.assertEqual(Recommendation.objects.count(), 0)
+
+    def test_without_js_redirects_back(self):
+        gen = reverse("generate_recommendation", args=[self.org.id])
+        with patch("organizations.ai_advice.request_advice", return_value=ADVICE):
+            resp = self.client.post(gen, {"davr": "oy"})
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("davr=oy", resp["Location"])
+
+    def test_other_owner_cannot_generate(self):
+        other = User.objects.create_user(username="begona", password="Password123!")
+        self.client.force_login(other)
+        gen = reverse("generate_recommendation", args=[self.org.id])
+        self.assertEqual(self.client.post(gen, {"davr": "oy"}).status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 404)

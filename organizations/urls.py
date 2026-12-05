@@ -8,6 +8,7 @@ urlpatterns = [
     path('register/', views.register, name='register'),
     path('add/', views.add_organization, name='add_organization'),
     path('org/<uuid:org_id>/', views.organization_detail, name='org_detail'),
+    path('org/<uuid:org_id>/tavsiya/', views.generate_recommendation, name='generate_recommendation'),
     path('org/<uuid:org_id>/qr.png', views.organization_qr, name='organization_qr'),
     path('org/<uuid:org_id>/edit/', views.edit_organization, name='edit_organization'),
     path('org/<uuid:org_id>/delete/', views.delete_organization, name='delete_organization'),

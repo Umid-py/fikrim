@@ -1,0 +1,107 @@
+{% comment %}
+    Sun'iy intellekt maslahati bloki. Sahifada ham, AJAX javobida ham shu
+    shablon chiziladi. Kontekst: advice (views._advice_context).
+{% endcomment %}
+{% with a=advice rec=advice.rec %}
+<div class="advice__head">
+    <h2 class="heading-6" id="maslahat-title">Sun'iy intellekt maslahati</h2>
+    <span class="chip chip-sun"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sparkle"/></svg>Gemini</span>
+</div>
+
+{% if a.error %}
+<div class="notice notice--danger advice__error" role="alert">
+    <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+    <p class="body-6">{{ a.error }}</p>
+</div>
+{% endif %}
+
+{% if rec %}
+    {% if a.reused %}
+    <p class="advice__note caption-2">Bu davrda yangi fikr yo'q, shuning uchun oxirgi tavsiya amalda qoldi.</p>
+    {% elif a.stale %}
+    <div class="advice__stale">
+        <p class="body-6">{% if a.new_since %}Shundan beri <b class="num">{{ a.new_since }}</b> ta yangi fikr keldi.{% else %}Bu davrdagi fikrlar o'zgardi.{% endif %} Tavsiyani yangilang.</p>
+    </div>
+    {% endif %}
+
+    <p class="advice__summary body-3">{{ rec.content.summary }}</p>
+
+    {% if a.issues %}
+    <h3 class="advice__sub title-4">Diqqat talab qiladi</h3>
+    <ol class="issues">
+        {% for it in a.issues %}
+        <li class="issue">
+            <div class="issue__top">
+                <span class="prio prio--{% if it.priority == 'yuqori' %}high{% elif it.priority == 'past' %}low{% else %}mid{% endif %} caption-3">{{ it.priority|capfirst }}</span>
+                <p class="title-3">{{ it.title }}</p>
+            </div>
+            {% if it.detail %}<p class="body-6 muted">{{ it.detail }}</p>{% endif %}
+            <p class="issue__meta caption-5">
+                <span class="badge cat-{{ it.category }}">{{ it.category_label }}</span>
+                {% if it.mentions %}<span>{{ it.mentions }} ta fikrda</span>{% endif %}
+            </p>
+        </li>
+        {% endfor %}
+    </ol>
+    {% endif %}
+
+    {% if rec.content.actions %}
+    <h3 class="advice__sub title-4">Nima qilish kerak <span class="caption-5 faint">· bajarilganini belgilang</span></h3>
+    <ul class="actions">
+        {% for ac in rec.content.actions %}
+        <li>
+            <label class="action">
+                <input type="checkbox" class="action__check" data-key="fikrim-amal-{{ rec.id }}-{{ forloop.counter0 }}">
+                <span>
+                    <span class="action__text body-5">{{ ac.action }}</span> <span class="chip action__when">{{ ac.when|capfirst }}</span>
+                    {% if ac.reason %}<span class="action__reason caption-2 faint">{{ ac.reason }}</span>{% endif %}
+                </span>
+            </label>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if rec.content.strengths %}
+    <h3 class="advice__sub title-4">Mijozlar maqtagan</h3>
+    <ul class="strengths">
+        {% for s in rec.content.strengths %}
+        <li class="body-6"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ s }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="advice__foot">
+        <p class="caption-5 faint">{{ rec.feedback_count }} ta fikr asosida · {{ rec.created_at|date:"d.m.Y, H:i" }}</p>
+        {% if a.can_generate %}
+        <form method="post" action="{% url 'generate_recommendation' a.org.id %}" class="advice__form">
+            {% csrf_token %}
+            <input type="hidden" name="davr" value="{{ a.davr }}">
+            <button type="submit" class="btn {% if a.stale %}btn-sm{% else %}btn-ghost btn-sm{% endif %}">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sparkle"/></svg>
+                Yangilash
+            </button>
+        </form>
+        {% endif %}
+    </div>
+{% elif a.can_generate %}
+    <p class="body-6 muted advice__intro">Gemini {{ a.period.short }} uchun <b class="num">{{ a.total_count }}</b> ta fikrni o'qib, eng muhim muammolarni va ertadan boshlash mumkin bo'lgan amallarni ajratib beradi.</p>
+    <form method="post" action="{% url 'generate_recommendation' a.org.id %}" class="advice__form">
+        {% csrf_token %}
+        <input type="hidden" name="davr" value="{{ a.davr }}">
+        <button type="submit" class="btn btn-block">
+            <svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>
+            Tavsiya olish
+        </button>
+    </form>
+    <p class="caption-5 faint advice__hint">Tahlil 30–60 soniya davom etishi mumkin.</p>
+{% else %}
+    <div class="empty-note">
+        <svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>
+        <div>
+            <p class="body-2">Tavsiya uchun fikr yetarli emas</p>
+            <p class="body-6 muted" style="margin-top: var(--s-50);">{{ a.period.short|capfirst }} ichida kamida {{ a.min_feedbacks }} ta fikr bo'lganda Gemini maslahat bera oladi. Hozir: {{ a.total_count }} ta. Kengroq davrni tanlab ko'ring.</p>
+        </div>
+    </div>
+{% endif %}
+{% endwith %}

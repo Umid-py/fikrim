@@ -155,3 +155,32 @@ class FeedbackImage(models.Model):
     def __str__(self):
         return f"Rasm #{self.pk} (fikr {self.feedback_id})"
 
+
+
+class Recommendation(models.Model):
+    """Sun'iy intellekt tavsiyasi: bitta tashkilot, bitta davr uchun.
+
+    Har safar sahifa ochilganda Gemini'ga so'rov yuborilmaydi: tavsiya
+    saqlanadi va davrda yangi fikr paydo bo'lmaguncha qayta ishlatiladi.
+    Shunda kvota tejaladi va sahifa darhol ochiladi.
+    """
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name='recommendations'
+    )
+    period = models.CharField(max_length=10, verbose_name="Davr")
+    # Tuzilma: summary, strengths[], issues[{title, detail, category,
+    # priority}], actions[{action, reason, when}]
+    content = models.JSONField(verbose_name="Tavsiya")
+    # Tavsiya qaysi ma'lumot asosida yozilganini bildiradi: davrdagi fikrlar
+    # soni va eng oxirgi fikr. Ikkalasi o'zgarmasa, eski tavsiya amalda.
+    feedback_count = models.PositiveIntegerField(default=0)
+    last_feedback_id = models.BigIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organization', 'period', '-created_at'])]
+
+    def __str__(self):
+        return f"Tavsiya: {self.organization.name} ({self.period})"

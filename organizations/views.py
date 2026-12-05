@@ -2,13 +2,18 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login
 from django.http import HttpResponse
-from django.db.models import Count
+from django.db.models import Case, Count, IntegerField, Value, When
+from django.contrib import messages
+from django.core.paginator import Paginator
+from urllib.parse import urlencode
 from django.views.decorators.http import require_POST
-from .models import Organization, Feedback, FeedbackImage
+from .models import Organization, Feedback, FeedbackImage, Recommendation
+from . import ai_advice, periods
 from .forms import OrganizationForm, FeedbackForm, UzRegisterForm
 from .utils import classify_feedback_async
 from .images import sanitize_image, validate_images, MAX_IMAGES, MAX_TOTAL_MB
 from django.urls import reverse
+from django.utils import timezone
 from io import BytesIO
 import math
 import qrcode
@@ -83,31 +88,81 @@ def add_organization(request):
         form = OrganizationForm()
     return render(request, 'organizations/add_organization.html', {'form': form})
 
+def _period_feedbacks(org, davr):
+    """Tanlangan davrdagi fikrlar va davr chegaralari."""
+    start, prev_start, prev_end = periods.window(davr)
+    qs = org.feedbacks.all()
+    if start:
+        qs = qs.filter(created_at__gte=start)
+    return qs, start, prev_start, prev_end
+
+
+def _url(base, **params):
+    """Bo'sh qiymatlarni tashlab, query string yig'adi."""
+    toza = {k: v for k, v in params.items() if v not in (None, '', 1, '1') or k == 'davr'}
+    return f"{base}?{urlencode(toza)}" if toza else base
+
+
+SORTS = [
+    ('yangi', "Avval yangilari"),
+    ('eski', "Avval eskilari"),
+    ('rasmli', "Avval rasmlilari"),
+    ('toifa', "Toifa bo'yicha"),
+]
+PAGE_SIZE = 20
+
+
 @login_required
 def organization_detail(request, org_id):
     org = get_object_or_404(Organization, id=org_id, user=request.user)
-    # prefetch_related bo'lmasa har bir fikr uchun rasmlar alohida so'rov
-    # bilan olinadi (N+1). Bitta tashkilotda yuzlab fikr bo'lishi mumkin.
-    feedbacks = org.feedbacks.all().prefetch_related('images').order_by('-created_at')
-
-    # Toifa bo'yicha filtrlash (URL parametri: ?category=xodimlar)
-    selected_category = request.GET.get('category', '')
+    base_url = reverse('org_detail', args=[org.id])
     category_choices = org.category_choices()
-    if selected_category and selected_category in dict(category_choices):
-        feedbacks = feedbacks.filter(category=selected_category)
+    labels = dict(category_choices)
 
-    # Har bir toifadagi fikrlar soni — statistika uchun
-    category_stats = (
-        org.feedbacks.values('category')
-        .annotate(count=Count('id'))
-        .order_by('category')
-    )
-    stats_dict = {item['category']: item['count'] for item in category_stats}
+    # ---- So'rov parametrlari -------------------------------------------
+    davr = periods.normalize(request.GET.get('davr'))
+    selected_category = request.GET.get('category', '')
+    if selected_category not in labels:
+        selected_category = ''
+    tartib = request.GET.get('tartib', 'yangi')
+    if tartib not in dict(SORTS):
+        tartib = 'yangi'
+    qidiruv = request.GET.get('q', '').strip()[:100]
+
+    period_qs, start, prev_start, prev_end = _period_feedbacks(org, davr)
+    bugun = timezone.localtime()
+    if davr == 'kun':
+        range_label = f"Bugun, {bugun:%d.%m.%Y}"
+    elif start:
+        range_label = f"{timezone.localtime(start):%d.%m.%Y} – {bugun:%d.%m.%Y}"
+    else:
+        range_label = "Barcha fikrlar"
+
+    # ---- Davr statistikasi ---------------------------------------------
+    stats_dict = {
+        row['category']: row['count']
+        for row in period_qs.values('category').annotate(count=Count('id'))
+    }
     total_count = sum(stats_dict.values())
+    prev_count = None
+    delta = None
+    if prev_start is not None:
+        prev_count = org.feedbacks.filter(
+            created_at__gte=prev_start, created_at__lt=prev_end
+        ).count()
+        if prev_count:
+            delta = round((total_count - prev_count) * 100 / prev_count)
+    pending_count = period_qs.filter(classified_at__isnull=True).count()
+    with_images = period_qs.filter(images__isnull=False).distinct().count()
+    top = None
+    if total_count:
+        top_key = max(stats_dict, key=stats_dict.get)
+        top = {
+            'key': top_key,
+            'label': labels.get(top_key, top_key),
+            'percent': round(stats_dict[top_key] * 100 / total_count),
+        }
 
-    # Template uchun qulay formatda toifalar ro'yxati. 'asosiy' toifa nomi
-    # tashkilot sohasiga moslangan (kafe — taom, o'quv markazi — dars).
-    #
     # "Fikrlar devori": har bir fikr bitta blok. Fikr ko'p bo'lsa qator
     # sahifadan chiqib ketmasligi uchun bitta blok bir nechta fikrni
     # bildiradi (eng uzun qator ko'pi bilan WALL_MAX blok).
@@ -123,20 +178,190 @@ def organization_detail(request, org_id):
             'count': count,
             'percent': round(count * 100 / total_count) if total_count else 0,
             'blocks': range(math.ceil(count / blok_qiymati)),
+            'url': _url(base_url, davr=davr, category=key, tartib=tartib, q=qidiruv) + '#fikrlar',
         })
 
-    # Absolute URL for display
+    # ---- Dinamika grafigi ----------------------------------------------
+    first = org.feedbacks.order_by('created_at').values_list('created_at', flat=True).first()
+    rows = list(period_qs.values_list('created_at', 'category'))
+    cols, peak = periods.trend(davr, rows, first=first)
+    order = [k for k, _ in category_choices]
+    for col in cols:
+        col['segments'] = [
+            {'key': k, 'count': col['cats'][k],
+             'height': round(col['cats'][k] * 100 / peak, 2)}
+            for k in order if col['cats'].get(k)
+        ]
+        col['title'] = f"{col['label']}: {col['total']} ta fikr"
+    # Ustun ko'p bo'lsa har bir yorliq sig'maydi: taxminan 8 ta yorliq
+    label_step = max(1, math.ceil(len(cols) / 8))
+    for i, col in enumerate(cols):
+        # Oxirgi (eng yangi) ustundan boshlab sanaladi: yorliqlar teng oraliqda
+        col['show_label'] = (len(cols) - 1 - i) % label_step == 0
+
+    # ---- Fikrlar ro'yxati: filtr, qidiruv, saralash, sahifalash --------
+    feedbacks = period_qs.prefetch_related('images')
+    if selected_category:
+        feedbacks = feedbacks.filter(category=selected_category)
+    if qidiruv:
+        feedbacks = feedbacks.filter(text__icontains=qidiruv)
+    if tartib == 'eski':
+        feedbacks = feedbacks.order_by('created_at')
+    elif tartib == 'rasmli':
+        feedbacks = feedbacks.annotate(image_count=Count('images')).order_by('-image_count', '-created_at')
+    elif tartib == 'toifa':
+        feedbacks = feedbacks.annotate(cat_order=Case(
+            *[When(category=k, then=Value(i)) for i, k in enumerate(order)],
+            default=Value(len(order)), output_field=IntegerField(),
+        )).order_by('cat_order', '-created_at')
+    else:
+        feedbacks = feedbacks.order_by('-created_at')
+    page_obj = Paginator(feedbacks, PAGE_SIZE).get_page(request.GET.get('page'))
+    filtered_count = page_obj.paginator.count
+
+    def page_url(n):
+        return _url(base_url, davr=davr, category=selected_category, tartib=tartib, q=qidiruv, page=n) + '#fikrlar'
+
+    pagination = None
+    if page_obj.paginator.num_pages > 1:
+        pagination = {
+            'prev': page_url(page_obj.previous_page_number()) if page_obj.has_previous() else None,
+            'next': page_url(page_obj.next_page_number()) if page_obj.has_next() else None,
+            'current': page_obj.number,
+            'total': page_obj.paginator.num_pages,
+        }
+
+    period_tabs = [
+        {'key': k, 'label': v['label'], 'active': k == davr,
+         'url': _url(base_url, davr=k, tartib=tartib)}
+        for k, v in periods.PERIODS.items()
+    ]
+
+    # ---- AI tavsiyasi ----------------------------------------------------
+    advice = _advice_context(org, davr, period_qs, total_count)
+
     feedback_link = request.build_absolute_uri(reverse('submit_feedback', args=[org.id]))
 
     return render(request, 'organizations/org_detail.html', {
         'org': org,
-        'feedbacks': feedbacks,
+        'feedbacks': page_obj.object_list,
+        'page_obj': page_obj,
+        'pagination': pagination,
+        'filtered_count': filtered_count,
         'feedback_link': feedback_link,
         'categories': categories,
         'selected_category': selected_category,
+        'selected_category_label': labels.get(selected_category, ''),
+        'all_url': _url(base_url, davr=davr, tartib=tartib, q=qidiruv) + '#fikrlar',
         'total_count': total_count,
         'block_value': blok_qiymati,
+        'davr': davr,
+        'range_label': range_label,
+        'period': periods.PERIODS[davr],
+        'period_tabs': period_tabs,
+        'prev_count': prev_count,
+        'delta': delta,
+        'pending_count': pending_count,
+        'with_images': with_images,
+        'top': top,
+        'trend': cols,
+        'trend_peak': peak,
+        'sorts': SORTS,
+        'tartib': tartib,
+        'q': qidiruv,
+        'advice': advice,
     })
+
+
+def _advice_context(org, davr, period_qs, total_count, error=None, reused=False):
+    """AI tavsiyasi bloki uchun kontekst (sahifa va AJAX javobi uchun umumiy)."""
+    rec = org.recommendations.filter(period=davr).first()
+    last_id = period_qs.order_by('-id').values_list('id', flat=True).first()
+    new_since = 0
+    stale = False
+    if rec:
+        stale = rec.feedback_count != total_count or rec.last_feedback_id != last_id
+        new_since = max(0, total_count - rec.feedback_count)
+    labels = dict(org.category_choices())
+    issues = []
+    if rec:
+        for it in rec.content.get('issues', []):
+            issues.append({**it, 'category_label': labels.get(it.get('category'), '')})
+    return {
+        'rec': rec,
+        'issues': issues,
+        'stale': stale,
+        'new_since': new_since,
+        'can_generate': total_count >= ai_advice.MIN_FEEDBACKS,
+        'min_feedbacks': ai_advice.MIN_FEEDBACKS,
+        'total_count': total_count,
+        'davr': davr,
+        'period': periods.PERIODS[davr],
+        'error': error,
+        'reused': reused,
+        'org': org,
+    }
+
+
+@login_required
+@require_POST
+def generate_recommendation(request, org_id):
+    """Tanlangan davr uchun Gemini tavsiyasini yaratadi (yoki eskisini qaytaradi).
+
+    Sahifa JS orqali chaqiradi va faqat tavsiya blokini qayta chizadi.
+    JS bo'lmasa oddiy forma yuboriladi va sahifaga qaytariladi.
+    """
+    org = get_object_or_404(Organization, id=org_id, user=request.user)
+    davr = periods.normalize(request.POST.get('davr'))
+    period_qs, start, prev_start, prev_end = _period_feedbacks(org, davr)
+    total = period_qs.count()
+    last_id = period_qs.order_by('-id').values_list('id', flat=True).first()
+    existing = org.recommendations.filter(period=davr).first()
+
+    error = None
+    reused = False
+    if total < ai_advice.MIN_FEEDBACKS:
+        error = f"Tavsiya uchun bu davrda kamida {ai_advice.MIN_FEEDBACKS} ta fikr kerak."
+    elif existing and existing.feedback_count == total and existing.last_feedback_id == last_id:
+        # Yangi fikr yo'q: Gemini'ga qayta so'rov yuborib kvota sarflamaymiz
+        reused = True
+    else:
+        counts = {
+            row['category']: row['count']
+            for row in period_qs.values('category').annotate(count=Count('id'))
+        }
+        prev_count = None
+        if prev_start is not None:
+            prev_count = org.feedbacks.filter(
+                created_at__gte=prev_start, created_at__lt=prev_end
+            ).count()
+        recent = list(
+            period_qs.annotate(image_count=Count('images'))
+            .order_by('-created_at')[:ai_advice.MAX_FEEDBACKS]
+        )
+        prompt = ai_advice.build_prompt(
+            org, periods.PERIODS[davr]['short'], recent, total, counts, prev_count
+        )
+        try:
+            content = ai_advice.request_advice(prompt)
+        except ai_advice.AdviceError as exc:
+            error = str(exc)
+        else:
+            Recommendation.objects.create(
+                organization=org, period=davr, content=content,
+                feedback_count=total, last_feedback_id=last_id,
+            )
+            # Har davr uchun oxirgi 5 ta tavsiya yetarli
+            eski = org.recommendations.filter(period=davr).values_list('id', flat=True)[5:]
+            Recommendation.objects.filter(id__in=list(eski)).delete()
+
+    if request.headers.get('x-requested-with') == 'fetch':
+        ctx = _advice_context(org, davr, period_qs, total, error=error, reused=reused)
+        return render(request, 'partials/advice.html', {'advice': ctx})
+    if error:
+        messages.error(request, error)
+    return redirect(_url(reverse('org_detail', args=[org.id]), davr=davr) + '#maslahat')
+
 
 def organization_qr(request, org_id):
     """Tashkilotning QR kodini har safar so'rov kelganda PNG qilib generatsiya qiladi.

@@ -7,7 +7,7 @@
     {% for cat in categories %}
         {% if org %}
         <a class="wall__row cat-{{ cat.key }}{% if selected_category == cat.key %} is-active{% endif %}" data-cat="{{ cat.key }}"
-           href="{% url 'org_detail' org.id %}?category={{ cat.key }}#fikrlar">
+           href="{% if cat.url %}{{ cat.url }}{% else %}{% url 'org_detail' org.id %}?category={{ cat.key }}#fikrlar{% endif %}">
         {% else %}
         <div class="wall__row cat-{{ cat.key }}" data-cat="{{ cat.key }}">
         {% endif %}

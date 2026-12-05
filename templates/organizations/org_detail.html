@@ -4,11 +4,102 @@
 
 {% block extra_head %}
 <style>
-    .od { display: grid; grid-template-columns: minmax(0, 8fr) minmax(280px, 4fr); gap: var(--s-300); align-items: start; }
     .od__head-meta { display: flex; gap: var(--s-75); align-items: flex-start; color: var(--ink-3); }
     .od__head-meta .ic { margin-top: 2px; }
     .slab-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-bottom: var(--s-300); flex-wrap: wrap; }
 
+    /* ---- Davr tanlash ---------------------------------------------------- */
+    .periodbar { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); flex-wrap: wrap; margin-bottom: var(--s-300); }
+    .seg { display: inline-flex; gap: var(--s-25); padding: var(--s-50); background: var(--concrete-2); border-radius: var(--r-lg); }
+    .seg a {
+        padding: var(--s-75) var(--s-200); border-radius: var(--r-sm);
+        font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); text-decoration: none;
+        transition: background-color 300ms var(--ease), color 300ms var(--ease);
+    }
+    .seg a:hover { color: var(--ink); }
+    .seg a[aria-current="page"] { background: var(--shade); color: var(--on-shade); }
+
+    /* ---- Ko'rsatkichlar qatori (bitta plita, ichi chiziq bilan bo'lingan) */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
+    .stat { padding: var(--s-300); }
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat__label { color: var(--ink-3); }
+    .stat__value { margin-top: var(--s-75); font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat__value--text { font-size: 18px; line-height: 28px; display: flex; gap: var(--s-75); align-items: flex-start; }
+    .stat__value--text::before { content: ""; width: 12px; height: 12px; margin-top: 8px; border-radius: 2px; background: var(--cat); flex-shrink: 0; }
+    .stat__note { margin-top: var(--s-50); color: var(--ink-3); }
+    .delta { display: inline-flex; align-items: center; gap: var(--s-25); font-weight: 600; color: var(--ink-2); }
+
+    /* ---- Joylashuv ------------------------------------------------------- */
+    .board {
+        display: grid; gap: var(--s-300); align-items: start;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        margin-top: var(--s-300);
+    }
+    .board__main, .board__side { display: flex; flex-direction: column; gap: var(--s-300); min-width: 0; }
+    .board .slab + .slab { margin-top: 0; }
+
+    /* ---- Dinamika: ustunlar toifa bloklaridan yig'ilgan ------------------ */
+    .chart { position: relative; height: 200px; display: flex; align-items: flex-end; gap: var(--gap, 4px); padding-top: var(--s-200); border-bottom: 1px solid var(--line-strong); }
+    .chart__peak { position: absolute; top: 0; left: 0; right: 0; border-top: 1px dashed var(--line); }
+    .chart__peak span { position: absolute; right: 0; top: -18px; color: var(--ink-3); }
+    .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px; position: relative; outline-offset: 2px; }
+    .col span { display: block; background: var(--cat); border-radius: 2px; min-height: 3px; transform-origin: bottom; animation: rise 600ms var(--ease) both; }
+    .col:hover span, .col:focus-visible span { filter: brightness(1.15); }
+    .col:hover::after, .col:focus-visible::after {
+        content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+        background: var(--shade); color: var(--on-shade); padding: var(--s-50) var(--s-75); border-radius: var(--r-sm);
+        font-size: 12px; line-height: 16px; white-space: nowrap; z-index: 2; pointer-events: none;
+    }
+    .chart__axis { display: flex; gap: var(--gap, 4px); margin-top: var(--s-75); }
+    .chart__axis span { flex: 1; text-align: center; color: var(--ink-3); white-space: nowrap; overflow: visible; min-width: 0; }
+    .chart__empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); text-align: center; padding: var(--s-300); }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--s-75) var(--s-200); margin-top: var(--s-300); }
+    @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+    /* ---- AI maslahati ---------------------------------------------------- */
+    .advice { position: relative; }
+    .advice__head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-bottom: var(--s-200); }
+    .advice__summary { padding: var(--s-200); background: var(--concrete); border-radius: var(--r-lg); }
+    .advice__sub { margin: var(--s-300) 0 var(--s-100); color: var(--ink-2); }
+    .advice__note { color: var(--ink-3); margin-bottom: var(--s-100); }
+    .advice__stale { padding: var(--s-100) var(--s-200); background: var(--sun-soft); color: #5C4004; border-radius: var(--r-md); margin-bottom: var(--s-100); }
+    .advice__error { margin-bottom: var(--s-200); }
+    .advice__intro { margin-bottom: var(--s-300); }
+    .advice__hint { margin-top: var(--s-75); text-align: center; }
+    .advice__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); flex-wrap: wrap; margin-top: var(--s-300); padding-top: var(--s-200); border-top: 1px solid var(--line); }
+    .advice__form { margin: 0; }
+    .issues, .actions, .strengths { list-style: none; margin: 0; padding: 0; }
+    .issue { padding: var(--s-100) 0; border-top: 1px solid var(--line); }
+    .issue:first-child { border-top: 0; padding-top: 0; }
+    .issue__top { display: flex; gap: var(--s-75); align-items: baseline; }
+    .issue__top + p { margin-top: var(--s-50); }
+    .issue__meta { display: flex; gap: var(--s-200); flex-wrap: wrap; align-items: center; margin-top: var(--s-75); color: var(--ink-3); }
+    .prio { padding: 0 var(--s-75); border-radius: var(--r-sm); white-space: nowrap; }
+    .prio--high { background: var(--danger-soft); color: var(--danger-deep); }
+    .prio--mid { background: var(--sun-soft); color: #5C4004; }
+    .prio--low { background: var(--concrete-2); color: var(--ink-2); }
+    .action { display: grid; grid-template-columns: 16px 1fr; gap: var(--s-100); padding: var(--s-75) 0; cursor: pointer; }
+    .action__check { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--success); cursor: pointer; }
+    .action__when { margin-left: var(--s-50); vertical-align: 1px; }
+    .action__reason { display: block; }
+    .action__text { transition: color 300ms var(--ease); }
+    .action__check:checked + span .action__text { color: var(--ink-3); text-decoration: line-through; }
+    .strengths li { display: flex; gap: var(--s-75); align-items: flex-start; padding: var(--s-50) 0; }
+    .strengths .ic { color: var(--success); margin-top: 2px; }
+    .advice.is-loading .advice__body { display: none; }
+    .advice__loading { display: none; }
+    .advice.is-loading .advice__loading { display: block; }
+    .skel { height: 12px; border-radius: var(--r-sm); background: var(--concrete-2); margin-top: var(--s-100); animation: pulse 1.6s var(--ease) infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+    /* ---- Fikrlar ro'yxati ------------------------------------------------- */
+    .toolbar { display: flex; gap: var(--s-75); flex-wrap: wrap; margin-bottom: var(--s-200); }
+    .search { position: relative; flex: 1 1 220px; }
+    .search .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+    .search input { padding-left: 40px !important; }
+    .toolbar select { flex: 0 1 200px; }
+    .toolbar .form-input { padding-top: var(--s-75); padding-bottom: var(--s-75); font-size: 14px; line-height: 20px; }
     .filters { display: flex; gap: var(--s-75); flex-wrap: wrap; margin-bottom: var(--s-300); }
     .filter {
         display: inline-flex; align-items: center; gap: var(--s-75);
@@ -23,8 +114,8 @@
     .filter[aria-current="true"] { background: var(--shade); border-color: var(--shade); color: var(--on-shade); }
     .filter__n { font-variant-numeric: tabular-nums; color: var(--ink-3); }
     .filter[aria-current="true"] .filter__n { color: var(--on-shade-2); }
-
-    .fb-list { list-style: none; margin: 0; padding: 0; max-height: 720px; overflow-y: auto; scrollbar-width: thin; }
+    .resultline { display: flex; justify-content: space-between; gap: var(--s-200); align-items: center; margin-bottom: var(--s-200); color: var(--ink-3); }
+    .fb-list { list-style: none; margin: 0; padding: 0; }
     .fb { padding: var(--s-300) 0; border-top: 1px solid var(--line); }
     .fb:first-child { border-top: 0; padding-top: 0; }
     .fb__text { white-space: pre-line; overflow-wrap: anywhere; }
@@ -34,19 +125,35 @@
     .thumbs a { display: block; border-radius: var(--r-md); overflow: hidden; outline-offset: 2px; }
     .thumbs img { width: 88px; height: 88px; object-fit: cover; transition: transform 500ms var(--ease); }
     .thumbs a:hover img { transform: scale(1.04); }
+    mark { background: var(--sun-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
+    .pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-top: var(--s-300); padding-top: var(--s-200); border-top: 1px solid var(--line); }
 
+    /* ---- QR va bo'sh holat ------------------------------------------------ */
     .qr { text-align: center; }
-    .qr__frame { background: #fff; border-radius: var(--r-lg); padding: var(--s-200); margin: var(--s-200) auto var(--s-200); max-width: 240px; box-shadow: inset 0 0 0 1px var(--line); }
+    .qr__frame { background: #fff; border-radius: var(--r-lg); padding: var(--s-200); margin: var(--s-200) auto; max-width: 200px; box-shadow: inset 0 0 0 1px var(--line); }
     .qr__frame img { width: 100%; height: auto; image-rendering: pixelated; }
     .copy { display: flex; gap: var(--s-75); margin-top: var(--s-200); text-align: left; }
     .copy input { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; padding: var(--s-75) var(--s-100); }
-    .aside > * + * { margin-top: var(--s-300); }
     .empty-note { display: flex; gap: var(--s-200); align-items: flex-start; padding: var(--s-300); background: var(--concrete); border-radius: var(--r-lg); }
-    .empty-note .ic { color: var(--sun); background: var(--shade); border-radius: var(--r-md); padding: 10px; width: 44px; height: 44px; }
+    .empty-note > .ic { color: var(--sun); background: var(--shade); border-radius: var(--r-md); padding: 10px; width: 44px; height: 44px; }
 
-    @media (max-width: 960px) {
-        .od { grid-template-columns: 1fr; }
-        .qr__frame { max-width: 200px; }
+    @media (max-width: 1060px) {
+        /* Bitta ustun: avval maslahat, keyin grafik, devor, ro'yxat, QR */
+        .board { display: flex; flex-direction: column; align-items: stretch; }
+        .board__main, .board__side { display: contents; }
+        .a-advice { order: 1; } .a-trend { order: 2; } .wall-slab { order: 3; }
+        .a-list { order: 4; } .qr { order: 5; } .a-side-note { order: 6; }
+    }
+    @media (max-width: 760px) {
+        .stats { grid-template-columns: 1fr 1fr; }
+        .stat:nth-child(3) { border-left: 0; }
+        .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+        .stat { padding: var(--s-200); }
+        .stat__value { font-size: 24px; line-height: 32px; }
+        .stat__value--text { font-size: 16px; line-height: 24px; }
+        .seg { width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); }
+        .seg a { padding: var(--s-75) var(--s-50); text-align: center; }
+        .chart { height: 160px; }
     }
 </style>
 {% endblock %}
@@ -82,89 +189,216 @@
             </div>
         </div>
 
-        <div class="od">
-            <div>
-                <!-- Fikrlar devori -->
-                <section class="slab slab-lg" aria-labelledby="devor-title">
+        {% if messages %}
+            {% for m in messages %}
+            <div class="notice notice--danger" role="alert" style="margin-bottom: var(--s-300);">
+                <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+                <p class="body-6">{{ m }}</p>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Davr -->
+        <div class="periodbar">
+            <nav class="seg" aria-label="Davr">
+                {% for p in period_tabs %}
+                <a href="{{ p.url }}" {% if p.active %}aria-current="page"{% endif %}>{{ p.label }}</a>
+                {% endfor %}
+            </nav>
+            <p class="caption-2 faint"><svg class="ic ic-sm" aria-hidden="true" style="display: inline; vertical-align: -3px; margin-right: 4px;"><use href="#i-clock"/></svg>{{ range_label }}</p>
+        </div>
+
+        <!-- Ko'rsatkichlar -->
+        <section class="slab stats" aria-label="Davr ko'rsatkichlari">
+            <div class="stat">
+                <p class="stat__label caption-4">Fikrlar</p>
+                <p class="stat__value">{{ total_count }}</p>
+                <p class="stat__note caption-5">
+                    {% if delta is not None %}
+                        <span class="delta">
+                            <svg class="ic ic-sm" aria-hidden="true" style="{% if delta < 0 %}transform: rotate(90deg);{% elif delta > 0 %}transform: rotate(-90deg);{% endif %}"><use href="#i-arrow-right"/></svg>
+                            {% if delta > 0 %}+{% endif %}{{ delta }}%
+                        </span> {{ period.prev }} nisbatan
+                    {% elif prev_count == 0 %}
+                        Oldingi davrda fikr yo'q edi
+                    {% else %}
+                        {{ period.short|capfirst }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Eng ko'p toifa</p>
+                {% if top %}
+                <p class="stat__value stat__value--text cat-{{ top.key }}">{{ top.label }}</p>
+                <p class="stat__note caption-5">Fikrlarning {{ top.percent }}%</p>
+                {% else %}
+                <p class="stat__value">—</p>
+                <p class="stat__note caption-5">Bu davrda fikr yo'q</p>
+                {% endif %}
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Rasmli fikrlar</p>
+                <p class="stat__value">{{ with_images }}</p>
+                <p class="stat__note caption-5">Mijoz rasm bilan isbotlagan</p>
+            </div>
+            <div class="stat">
+                <p class="stat__label caption-4">Toifalanmagan</p>
+                <p class="stat__value">{{ pending_count }}</p>
+                <p class="stat__note caption-5">{% if pending_count %}Gemini navbatida{% else %}Hammasi toifalangan{% endif %}</p>
+            </div>
+        </section>
+
+        <div class="board">
+          <div class="board__main">
+            <!-- Dinamika -->
+            <section class="slab slab-lg a-trend" aria-labelledby="trend-title">
+                <div class="slab-head">
+                    <h2 class="heading-6" id="trend-title">Fikrlar dinamikasi</h2>
+                    <span class="caption-5 faint">{% if davr == 'kun' %}Soatlar bo'yicha{% elif davr == 'oy' %}Kunlar bo'yicha{% elif davr == '6oy' %}Haftalar bo'yicha{% else %}Oylar bo'yicha{% endif %}</span>
+                </div>
+                <div class="chart" style="--gap: {% if trend|length > 20 %}2px{% else %}4px{% endif %};">
+                    {% if trend_peak %}<div class="chart__peak"><span class="caption-5 num">{{ trend_peak }}</span></div>{% endif %}
+                    {% for col in trend %}
+                    <div class="col" tabindex="0" data-tip="{{ col.title }}" aria-label="{{ col.title }}">
+                        {% for seg in col.segments %}<span class="cat-{{ seg.key }}" style="height: {{ seg.height|floatformat:'2u' }}%; animation-delay: {{ forloop.parentloop.counter0 }}0ms;"></span>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% if not trend_peak %}
+                    <div class="chart__empty body-6">Bu davrda fikr yo'q. Yangi fikrlar kelishi bilan ustunlar o'sadi.</div>
+                    {% endif %}
+                </div>
+                <div class="chart__axis caption-5" aria-hidden="true" style="--gap: {% if trend|length > 20 %}2px{% else %}4px{% endif %};">
+                    {% for col in trend %}<span>{% if col.show_label %}{{ col.label }}{% endif %}</span>{% endfor %}
+                </div>
+                <div class="legend caption-4">
+                    {% for cat in categories %}<span class="badge cat-{{ cat.key }}">{{ cat.label }}</span>{% endfor %}
+                </div>
+            </section>
+
+            <!-- Fikrlar ro'yxati -->
+            <section class="slab slab-lg a-list" id="fikrlar" aria-labelledby="fikr-title">
+                <div class="slab-head" style="margin-bottom: var(--s-200);">
+                    <h2 class="heading-6" id="fikr-title">Mijozlar fikrlari</h2>
+                </div>
+
+                <form method="get" action="#fikrlar" class="toolbar" role="search">
+                    <input type="hidden" name="davr" value="{{ davr }}">
+                    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                    <div class="search">
+                        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
+                        <label for="q" class="sr-only">Fikr matnidan qidirish</label>
+                        <input type="search" name="q" id="q" value="{{ q }}" placeholder="Matndan qidirish, masalan: navbat" class="form-input">
+                    </div>
+                    <label for="tartib" class="sr-only">Saralash</label>
+                    <select name="tartib" id="tartib" class="form-input" data-autosubmit>
+                        {% for key, label in sorts %}<option value="{{ key }}" {% if key == tartib %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-quiet btn-sm">Qo'llash</button>
+                </form>
+
+                {% if total_count > 0 %}
+                <nav class="filters" aria-label="Toifa bo'yicha filtr">
+                    <a href="{{ all_url }}" class="filter filter--all" {% if not selected_category %}aria-current="true"{% endif %}>
+                        Barchasi <span class="filter__n">{{ total_count }}</span>
+                    </a>
+                    {% for cat in categories %}{% if cat.count > 0 %}
+                    <a href="{{ cat.url }}" class="filter cat-{{ cat.key }}" {% if selected_category == cat.key %}aria-current="true"{% endif %}>
+                        {{ cat.label }} <span class="filter__n">{{ cat.count }}</span>
+                    </a>
+                    {% endif %}{% endfor %}
+                </nav>
+                {% endif %}
+
+                {% if q or selected_category %}
+                <p class="resultline caption-2">
+                    <span><b class="num" style="color: var(--ink);">{{ filtered_count }}</b> ta fikr topildi{% if q %} · «{{ q }}»{% endif %}{% if selected_category %} · {{ selected_category_label }}{% endif %}</span>
+                    <a href="?davr={{ davr }}#fikrlar">Tozalash</a>
+                </p>
+                {% endif %}
+
+                {% if feedbacks %}
+                <ul class="fb-list">
+                    {% for feedback in feedbacks %}
+                    <li class="fb">
+                        <p class="fb__text body-3" data-highlight>{{ feedback.text }}</p>
+                        {% if feedback.images.all %}
+                        <div class="thumbs">
+                            {% for rasm in feedback.images.all %}
+                            <a href="{{ rasm.image.url }}" target="_blank" rel="noopener" title="Kattalashtirish uchun bosing">
+                                <img src="{{ rasm.image.url }}" alt="Fikrga biriktirilgan rasm" loading="lazy">
+                            </a>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        <div class="fb__meta caption-5">
+                            {% if feedback.classified_at %}
+                            <span class="badge cat-{{ feedback.category }}">{{ feedback.category_label }}</span>
+                            {% else %}
+                            <span class="fb__pending caption-4"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-clock"/></svg>Toifalanmoqda</span>
+                            {% endif %}
+                            <time datetime="{{ feedback.created_at|date:'c' }}">{{ feedback.created_at|date:"d.m.Y, H:i" }}</time>
+                            {% if feedback.room %}<span>{{ feedback.room }}</span>{% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if pagination %}
+                <nav class="pager" aria-label="Sahifalar">
+                    {% if pagination.prev %}<a href="{{ pagination.prev }}" class="btn btn-quiet btn-sm"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>Oldingi</a>{% else %}<span class="btn btn-quiet btn-sm" aria-disabled="true"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>Oldingi</span>{% endif %}
+                    <span class="caption-2 faint"><span class="num">{{ pagination.current }}</span> / <span class="num">{{ pagination.total }}</span></span>
+                    {% if pagination.next %}<a href="{{ pagination.next }}" class="btn btn-quiet btn-sm">Keyingi<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% else %}<span class="btn btn-quiet btn-sm" aria-disabled="true">Keyingi<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>{% endif %}
+                </nav>
+                {% endif %}
+                {% elif q or selected_category %}
+                <p class="body-6 muted">Bu shartlarga mos fikr topilmadi. <a href="?davr={{ davr }}#fikrlar">Filtrni tozalash</a></p>
+                {% elif total_count == 0 %}
+                <div class="empty-note">
+                    <svg class="ic" aria-hidden="true"><use href="#i-qr-code"/></svg>
+                    <div>
+                        <p class="body-2">{{ period.short|capfirst }} ichida fikr yo'q</p>
+                        <p class="body-6 muted" style="margin-top: var(--s-50);">Kengroq davrni tanlang yoki QR kodni mijozlar ko'radigan joyga qo'ying.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+          </div>
+          <div class="board__side">
+            <!-- AI maslahati -->
+            <section class="slab slab-lg a-advice advice" id="maslahat" aria-labelledby="maslahat-title" aria-busy="false">
+                <div class="advice__body">{% include 'partials/advice.html' %}</div>
+                <div class="advice__loading" aria-live="polite">
+                    <div class="advice__head">
+                        <h2 class="heading-6">Sun'iy intellekt maslahati</h2>
+                        <span class="chip chip-sun"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sparkle"/></svg>Gemini</span>
+                    </div>
+                    <p class="body-6 muted">Gemini {{ period.short }} fikrlarini o'qiyapti. Bu 30–60 soniya davom etishi mumkin, sahifani yopmang.</p>
+                    <div class="skel" style="width: 92%; margin-top: var(--s-300);"></div>
+                    <div class="skel" style="width: 78%;"></div>
+                    <div class="skel" style="width: 85%;"></div>
+                    <div class="skel" style="width: 40%; height: 16px; margin-top: var(--s-400);"></div>
+                    <div class="skel" style="width: 88%;"></div>
+                    <div class="skel" style="width: 64%;"></div>
+                    <div class="skel" style="width: 40%; height: 16px; margin-top: var(--s-400);"></div>
+                    <div class="skel" style="width: 80%;"></div>
+                </div>
+            </section>
+
+            <!-- Yon ustun -->
+            <aside class="side-group" aria-label="Toifalar va QR kod" style="display: contents;">
+                <section class="slab wall-slab" aria-labelledby="devor-title">
                     <div class="slab-head">
                         <h2 class="heading-6" id="devor-title">Fikrlar devori</h2>
-                        <span class="chip chip-sun">
-                            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sparkle"/></svg>
-                            Gemini toifalaydi
-                        </span>
+                        <span class="caption-5 faint">{{ period.short|capfirst }}</span>
                     </div>
-                    {% if total_count == 0 %}
-                    <div class="empty-note" style="margin-bottom: var(--s-300);">
-                        <svg class="ic" aria-hidden="true"><use href="#i-qr-code"/></svg>
-                        <div>
-                            <p class="body-2">Hozircha fikr yo'q</p>
-                            <p class="body-6 muted" style="margin-top: var(--s-50);">QR kodni chop eting va mijozlar ko'radigan joyga qo'ying. Har bir yangi fikr shu devorga bitta blok bo'lib qo'shiladi.</p>
-                        </div>
-                    </div>
-                    {% endif %}
                     {% include 'partials/wall.html' %}
                 </section>
 
-                <!-- Fikrlar ro'yxati -->
-                <section class="slab slab-lg" id="fikrlar" aria-labelledby="fikr-title">
-                    <div class="slab-head" style="margin-bottom: var(--s-200);">
-                        <h2 class="heading-6" id="fikr-title">Mijozlar fikrlari</h2>
-                        <span class="caption-1 muted"><span class="num">{{ feedbacks|length }}</span> ta</span>
-                    </div>
-
-                    {% if total_count > 0 %}
-                    <nav class="filters" aria-label="Toifa bo'yicha filtr">
-                        <a href="{% url 'org_detail' org.id %}#fikrlar" class="filter filter--all" {% if not selected_category %}aria-current="true"{% endif %}>
-                            Barchasi <span class="filter__n">{{ total_count }}</span>
-                        </a>
-                        {% for cat in categories %}{% if cat.count > 0 %}
-                        <a href="{% url 'org_detail' org.id %}?category={{ cat.key }}#fikrlar" class="filter cat-{{ cat.key }}" {% if selected_category == cat.key %}aria-current="true"{% endif %}>
-                            {{ cat.label }} <span class="filter__n">{{ cat.count }}</span>
-                        </a>
-                        {% endif %}{% endfor %}
-                    </nav>
-                    {% endif %}
-
-                    {% if feedbacks %}
-                    <ul class="fb-list">
-                        {% for feedback in feedbacks %}
-                        <li class="fb">
-                            <p class="fb__text body-3">{{ feedback.text }}</p>
-                            {% if feedback.images.all %}
-                            <div class="thumbs">
-                                {% for rasm in feedback.images.all %}
-                                <a href="{{ rasm.image.url }}" target="_blank" rel="noopener" title="Kattalashtirish uchun bosing">
-                                    <img src="{{ rasm.image.url }}" alt="Fikrga biriktirilgan rasm" loading="lazy">
-                                </a>
-                                {% endfor %}
-                            </div>
-                            {% endif %}
-                            <div class="fb__meta caption-5">
-                                {% if feedback.classified_at %}
-                                <span class="badge cat-{{ feedback.category }}">{{ feedback.category_label }}</span>
-                                {% else %}
-                                <span class="fb__pending caption-4"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-clock"/></svg>Toifalanmoqda</span>
-                                {% endif %}
-                                <time datetime="{{ feedback.created_at|date:'c' }}">{{ feedback.created_at|date:"d.m.Y, H:i" }}</time>
-                                {% if feedback.room %}<span>{{ feedback.room }}</span>{% endif %}
-                            </div>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                    {% elif selected_category %}
-                    <p class="body-6 muted">Bu toifada hozircha fikr yo'q. <a href="{% url 'org_detail' org.id %}#fikrlar">Barcha fikrlarni ko'rish</a></p>
-                    {% else %}
-                    <p class="body-6 muted">Fikrlar shu yerda, eng yangisi tepada chiqadi.</p>
-                    {% endif %}
-                </section>
-            </div>
-
-            <aside class="aside" aria-label="QR kod">
-                <section class="slab qr">
-                    <h2 class="heading-6">QR kod</h2>
+                <section class="slab qr" aria-labelledby="qr-title">
+                    <h2 class="heading-6" id="qr-title">QR kod</h2>
                     <p class="caption-2 muted" style="margin-top: var(--s-50);">Mijozlar skanerlab, anonim fikr qoldiradi</p>
                     <div class="qr__frame">
-                        <img src="{% url 'organization_qr' org.id %}" alt="{{ org.name }} uchun fikr bildirish QR kodi" width="208" height="208">
+                        <img src="{% url 'organization_qr' org.id %}" alt="{{ org.name }} uchun fikr bildirish QR kodi" width="168" height="168">
                     </div>
                     <a href="{% url 'organization_qr' org.id %}?download=1" class="btn btn-block">
                         <svg class="ic" aria-hidden="true"><use href="#i-download-simple"/></svg>
@@ -180,11 +414,12 @@
                     <p class="caption-5 faint" id="nusxa-holat" role="status" style="margin-top: var(--s-75); min-height: 16px; text-align: left;"></p>
                 </section>
 
-                <div class="notice">
+                <div class="notice a-side-note">
                     <svg class="ic" aria-hidden="true"><use href="#i-lock-simple"/></svg>
                     <p class="body-6">Fikrni <strong>faqat siz</strong> ko'rasiz. Kim yozgani hech qayerda saqlanmaydi, rasmlardan joylashuv o'chiriladi.</p>
                 </div>
             </aside>
+          </div>
         </div>
     </div>
 </div>
@@ -193,6 +428,7 @@
 {% block scripts %}
 <script>
 (function () {
+    /* ---- Havoladan nusxa olish ---- */
     var btn = document.getElementById('nusxa');
     var input = document.getElementById('fikr-havola');
     var holat = document.getElementById('nusxa-holat');
@@ -203,6 +439,78 @@
         } else { input.select(); done(document.execCommand && document.execCommand('copy')); }
     });
     input.addEventListener('focus', function () { input.select(); });
+
+    /* ---- Saralash o'zgarishi bilan qo'llanadi ---- */
+    document.querySelectorAll('[data-autosubmit]').forEach(function (el) {
+        el.addEventListener('change', function () { el.form.submit(); });
+    });
+
+})();
+</script>
+{{ q|json_script:"q-json" }}
+<script>
+(function () {
+    var q = JSON.parse(document.getElementById('q-json').textContent || '""');
+    if (q) {
+        var re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        document.querySelectorAll('[data-highlight]').forEach(function (el) {
+            var parts = el.textContent.split(re);
+            if (parts.length < 2) return;
+            el.textContent = '';
+            parts.forEach(function (p, i) {
+                if (i % 2) { var m = document.createElement('mark'); m.textContent = p; el.appendChild(m); }
+                else el.appendChild(document.createTextNode(p));
+            });
+        });
+    }
+
+    /* ---- Bajarilgan amallar shu brauzerda eslab qolinadi ---- */
+    function restoreChecks() {
+        document.querySelectorAll('.action__check').forEach(function (c) {
+            try { c.checked = localStorage.getItem(c.dataset.key) === '1'; } catch (e) {}
+        });
+    }
+    document.addEventListener('change', function (e) {
+        if (!e.target.classList || !e.target.classList.contains('action__check')) return;
+        try {
+            if (e.target.checked) localStorage.setItem(e.target.dataset.key, '1');
+            else localStorage.removeItem(e.target.dataset.key);
+        } catch (err) {}
+    });
+    restoreChecks();
+
+    /* ---- AI tavsiyasi: sahifa qayta yuklanmasdan ---- */
+    var box = document.getElementById('maslahat');
+    if (!box || !window.fetch) return;
+    box.addEventListener('submit', function (e) {
+        var form = e.target.closest('.advice__form');
+        if (!form) return;
+        e.preventDefault();
+        box.classList.add('is-loading');
+        box.setAttribute('aria-busy', 'true');
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'fetch' },
+            credentials: 'same-origin'
+        }).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.text();
+        }).then(function (html) {
+            box.querySelector('.advice__body').innerHTML = html;
+            restoreChecks();
+        }).catch(function () {
+            var body = box.querySelector('.advice__body');
+            var err = document.createElement('div');
+            err.className = 'notice notice--danger advice__error';
+            err.setAttribute('role', 'alert');
+            err.innerHTML = '<p class="body-6">Tavsiya olinmadi: server bilan aloqa uzildi. Birozdan keyin qayta urinib ko‘ring.</p>';
+            body.insertBefore(err, body.children[1] || null);
+        }).then(function () {
+            box.classList.remove('is-loading');
+            box.setAttribute('aria-busy', 'false');
+        });
+    });
 })();
 </script>
 {% endblock %}

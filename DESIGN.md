@@ -19,6 +19,8 @@ colors:
   sky-tile-soft: "#DCE6F2"
   sun: "#E0A526"
   sun-soft: "#F3E2B8"
+  sun-ink: "#5C4004"
+  qr-paper: "#FFFFFF"
   danger: "#B3261E"
   danger-soft: "#F4DEDB"
   success: "#1F7A55"
@@ -40,6 +42,11 @@ typography:
     fontWeight: 600
     lineHeight: "36px"
     letterSpacing: "-0.02em"
+  heading-5:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: "32px"
   heading-6:
     fontFamily: "Geist, system-ui, sans-serif"
     fontSize: "20px"
@@ -55,6 +62,11 @@ typography:
     fontSize: "16px"
     fontWeight: 400
     lineHeight: "24px"
+  body-small:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: "20px"
   caption:
     fontFamily: "Geist, system-ui, sans-serif"
     fontSize: "12px"
@@ -66,6 +78,7 @@ typography:
     fontWeight: 600
     lineHeight: "48px"
 rounded:
+  xs: "2px"
   sm: "4px"
   md: "6px"
   lg: "8px"
@@ -207,6 +220,15 @@ Chegara va soya birga ishlatilmaydi. Panjara teshiklari chuqurligi ikkinchi niqo
 
 ### Panjara (`.panjara`)
 Qatlamlar: soya foni → yorug'lik (`.sun`, `.fragments`) → blok qalinligi → beton devor. Landing hero, yakuniy chaqiruv, auth sahifasi chap paneli, mijoz sahifasi tepasi, 404 va bo'sh kabinetda ishlatiladi. Hero'da quyosh kursor ortidan yuradi, fikr parchalari faqat sahifa aylantirilganda siljiydi (o'z-o'zidan aylanmaydi).
+
+### Kabinet paneli (`org_detail.html`)
+Davr tanlagich (Bugun / 30 kun / 6 oy / 1 yil / Hammasi) segmentli tugmalar: faol tugma soya rangida. Ko'rsatkichlar bitta plitada, ichki chiziqlar bilan to'rtga bo'lingan (alohida kartalar emas). Ikki ustun: chapda dinamika va fikrlar ro'yxati, o'ngda AI maslahati, devor va QR. 1060px dan pastda bitta ustun: maslahat, dinamika, devor, ro'yxat, QR.
+
+### Dinamika grafigi
+Ustunlar toifa bloklaridan yig'iladi (2px radius, bloklar orasida 2px), xuddi devordagidek. Bo'laklar: bugun — soat, 30 kun — kun, 6 oy — hafta, yil va hammasi — oy. Eng yuqori qiymat uzuq chiziq bilan belgilanadi; ustun ustiga kelganda soya rangli maslahat chiqadi. Yorliqlar eng yangi ustundan boshlab teng oraliqda.
+
+### AI maslahati (`partials/advice.html`)
+Xulosa beton fonli blokda; "Diqqat talab qiladi" ro'yxatida muhimlik belgisi (yuqori — danger-soft, o'rta — sun-soft va sun-ink matn, past — blok rangi), toifa belgisi va necha fikrda uchragani. "Nima qilish kerak" — haqiqiy belgilash katakchalari, holati shu brauzerda saqlanadi. Yuklanayotganda skelet chiziqlar (aylanuvchi belgi emas). Eskirgan tavsiya sun-soft ogohlantirish bilan.
 
 ### Fikrlar devori (`partials/wall.html`)
 Har toifa bir qator, har fikr 12px blok (radius 2px). Eng uzun qator 60 blokdan oshsa bitta blok bir nechta fikrni bildiradi va pastda yoziladi. Kabinetda qatorlar filtr havolasi.

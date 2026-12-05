@@ -368,7 +368,9 @@
         }
         .wall__foot b { color: var(--ink); font-weight: 600; }
         @keyframes lay { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-        @media (max-width: 560px) {
+        /* Tor joyda (masalan, yon ustunda) yorliq bloklar ustiga chiqadi */
+        .wall { container-type: inline-size; }
+        @container (max-width: 480px) {
             .wall__row { grid-template-columns: 1fr auto auto; row-gap: var(--s-75); }
             .wall__label { grid-column: 1 / -1; }
             .wall__blocks { grid-column: 1; }

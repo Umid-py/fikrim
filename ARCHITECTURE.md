@@ -61,6 +61,12 @@ Turlar ro‘yxati [`organizations/org_types.py`](organizations/org_types.py) da,
 3. Rasmlar esa to‘g‘ridan-to‘g‘ri **Cloudflare R2** ommaviy URL’i orqali yuklanadi (Vercel’dan qo‘shimcha trafik ketmaydi).
 4. Frontend’da **Chart.js** Donut va Bar diagrammalarni chizadi.
 
+
+### D. Kabinet paneli va AI tavsiyalari
+1. `/org/<uuid>/?davr=kun|oy|6oy|yil|hammasi` — davr bo'yicha statistika, oldingi teng davrga solishtirish, dinamika grafigi ([`organizations/periods.py`](organizations/periods.py)), fikrlarni qidirish (`q`), saralash (`tartib`) va 20 talab sahifalash.
+2. "Tavsiya olish" tugmasi `POST /org/<uuid>/tavsiya/` ga yuboriladi. [`organizations/ai_advice.py`](organizations/ai_advice.py) davrdagi eng yangi 150 ta fikrni va toifa statistikasini Gemini'ga yuboradi va javobni qat'iy JSON tuzilmada (xulosa, muammolar, amallar, kuchli tomonlar) oladi.
+3. Javob tekshirilib `Recommendation` jadvaliga saqlanadi. Davrda yangi fikr bo'lmasa qayta so'rov yuborilmaydi (kvota tejaladi); har davr uchun oxirgi 5 ta tavsiya saqlanadi.
+
 ---
 
 ## 3. Vercel + Supabase + Cloudflare R2 qanday ulanadi?
