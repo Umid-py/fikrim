@@ -1,29 +1,36 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ org.name }} - Tahrirlash{% endblock %}
+{% block title %}{{ org.name }}: tahrirlash - Fikrim{% endblock %}
 
 {% block content %}
-<div class="medium">
-    <div class="mb-2">
-        <a href="{% url 'org_detail' org.id %}" class="back-link">&larr; Orqaga qaytish</a>
-    </div>
-    <div class="card">
-        <h2 class="mb-1">Tashkilotni tahrirlash</h2>
-        <p class="text-muted text-sm mb-3">QR kod va havola o'zgarmaydi &mdash; oldin tarqatilgan kodlar ishlayveradi.</p>
-        <form method="post">
-            {% csrf_token %}
-            {% for field in form %}
-                <div class="form-group">
-                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    {{ field }}
-                    {{ field.errors }}
+<div class="page">
+    <div class="wrap wrap-md">
+        <div class="back">
+            <a href="{% url 'org_detail' org.id %}" class="link-arrow body-5">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                {{ org.name }}
+            </a>
+        </div>
+        <div class="slab slab-lg">
+            <h1 class="heading-4">Tashkilotni tahrirlash</h1>
+            <p class="body-3 muted" style="margin-top: var(--s-75);">O'zgarishlar QR kodga ta'sir qilmaydi: chop etilgan QR ishlashda davom etadi.</p>
+            <form method="post" style="margin-top: var(--s-400);">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                {% for field in form %}
+                    <div class="field">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.name == 'org_type' %}<span class="helptext">Tur sun'iy intellektga fikrni sohangiz tilida tushunishga yordam beradi.</span>{% endif %}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
+                <div class="row-between" style="margin-top: var(--s-400);">
+                    <a href="{% url 'org_detail' org.id %}" class="btn btn-ghost">Bekor qilish</a>
+                    <button type="submit" class="btn">Saqlash</button>
                 </div>
-            {% endfor %}
-            <div class="row-between mt-3">
-                <a href="{% url 'org_detail' org.id %}" class="btn btn-outline">Bekor qilish</a>
-                <button type="submit" class="btn">Saqlash</button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}

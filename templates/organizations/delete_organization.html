@@ -1,26 +1,31 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ org.name }} - O'chirish{% endblock %}
+{% block title %}{{ org.name }}: o'chirish - Fikrim{% endblock %}
 
 {% block content %}
-<div class="medium">
-    <div class="mb-2">
-        <a href="{% url 'org_detail' org.id %}" class="back-link">&larr; Orqaga qaytish</a>
-    </div>
-    <div class="card">
-        <h2 class="mb-1">Tashkilotni o'chirish</h2>
-        <p class="mb-2"><strong>{{ org.name }}</strong> tashkilotini o'chirmoqchimisiz?</p>
-        <div class="note" style="background: var(--danger-soft); border-left-color: var(--danger);">
-            Unga qoldirilgan {{ org.feedbacks.count }} ta fikr va QR kod ham butunlay o'chib ketadi.
-            Bu amalni ortga qaytarib bo'lmaydi.
+<div class="page">
+    <div class="wrap wrap-md">
+        <div class="back">
+            <a href="{% url 'org_detail' org.id %}" class="link-arrow body-5">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                {{ org.name }}
+            </a>
         </div>
-        <form method="post">
-            {% csrf_token %}
-            <div class="row-between mt-3">
-                <a href="{% url 'org_detail' org.id %}" class="btn btn-outline">Bekor qilish</a>
-                <button type="submit" class="btn btn-danger-solid">Ha, o'chirilsin</button>
+        <div class="slab slab-lg">
+            <h1 class="heading-4">Tashkilotni o'chirish</h1>
+            <p class="body-3 muted" style="margin-top: var(--s-75);"><strong style="color: var(--ink);">{{ org.name }}</strong> butunlay o'chiriladi.</p>
+            <div class="notice notice--danger" style="margin-top: var(--s-300);">
+                <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>
+                <p class="body-6">Unga qoldirilgan <strong class="num">{{ org.feedbacks.count }}</strong> ta fikr va QR kod ham o'chadi. Chop etilgan QR kodlar ishlamay qoladi. Bu amalni ortga qaytarib bo'lmaydi.</p>
             </div>
-        </form>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row-between" style="margin-top: var(--s-400);">
+                    <a href="{% url 'org_detail' org.id %}" class="btn btn-ghost">Bekor qilish</a>
+                    <button type="submit" class="btn btn-danger-solid">Ha, o'chirilsin</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}

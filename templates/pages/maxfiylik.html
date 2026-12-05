@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Maxfiylik - Fikrim{% endblock %}
+{% block meta_description %}Fikrim mijoz fikrlarini qanday saqlaydi va anonimlikni qanday ta'minlaydi.{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="wrap wrap-md">
+        <div class="back"><a href="/" class="link-arrow body-5"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>Bosh sahifa</a></div>
+        <h1 class="heading-3">Maxfiylik</h1>
+        <p class="text-lg-body muted" style="margin-top: var(--s-200);">Fikrim ikki xil foydalanuvchi bilan ishlaydi: fikr yozadigan mijoz va fikrlarni o'qiydigan tashkilot egasi. Har biri haqida nima saqlanishini quyida aniq yozdik.</p>
+
+        <div class="slab slab-lg" style="margin-top: var(--s-500);">
+            <h2 class="heading-6">Fikr yozgan mijoz haqida</h2>
+            <ul class="body-3 muted measure" style="margin: var(--s-200) 0 0; padding-left: var(--s-300); display: grid; gap: var(--s-75);">
+                <li>Akkaunt, ism, telefon raqami yoki elektron pochta so'ralmaydi.</li>
+                <li>IP manzil saqlanmaydi. Takroriy yuborishni aniqlash uchun faqat tuzlangan hash yoziladi, undan IP manzilni tiklab bo'lmaydi.</li>
+                <li>Biriktirilgan rasmlar qayta chiziladi: GPS koordinatalari, telefon modeli va sana o'chiriladi, fayl nomi tasodifiy nomga almashtiriladi.</li>
+                <li>Saqlanadigan narsa: fikr matni, rasmlar, yuborilgan vaqt va sun'iy intellekt aniqlagan toifa.</li>
+                <li>Mijoz fikrni yuborgandan so'ng shu brauzerdan uni bekor qilishi, ya'ni o'chirishi mumkin.</li>
+            </ul>
+        </div>
+
+        <div class="slab slab-lg">
+            <h2 class="heading-6">Fikrlarni kim ko'radi</h2>
+            <p class="body-3 muted measure" style="margin-top: var(--s-200);">Fikrlarni faqat tashkilotni qo'shgan hisob egasi ko'radi. Boshqa tashkilotlar va tashqi foydalanuvchilar ularni ko'ra olmaydi.</p>
+        </div>
+
+        <div class="slab slab-lg">
+            <h2 class="heading-6">Sun'iy intellekt</h2>
+            <p class="body-3 muted measure" style="margin-top: var(--s-200);">Fikr matni toifalash uchun Google Gemini xizmatiga yuboriladi. Shu sababli fikringizda ism, telefon raqami kabi shaxsiy ma'lumot yozmaslikni tavsiya qilamiz.</p>
+        </div>
+
+        <div class="slab slab-lg">
+            <h2 class="heading-6">Tashkilot egasi haqida</h2>
+            <p class="body-3 muted measure" style="margin-top: var(--s-200);">Ro'yxatdan o'tishda foydalanuvchi nomi va parol saqlanadi. Parol shifrlangan holda saqlanadi.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

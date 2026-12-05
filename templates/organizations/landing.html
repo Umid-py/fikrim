@@ -1,0 +1,734 @@
+{% extends 'base.html' %}
+
+{% block title %}Fikrim: mijozlardan anonim fikr, sun'iy intellekt tahlili{% endblock %}
+{% block meta_description %}Klinika, kafe, o'quv markazi va har qanday xizmat joyi uchun: mijozlar QR kod orqali 30 soniyada anonim fikr qoldiradi, sun'iy intellekt uni toifalarga ajratadi. Hozircha bepul.{% endblock %}
+{% block body_class %}landing{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* ---- Suzuvchi navigatsiya ------------------------------------------- */
+    .lnav {
+        position: fixed; top: var(--s-200); left: 50%; z-index: 50;
+        transform: translateX(-50%);
+        display: flex; align-items: center; gap: var(--s-300);
+        padding: var(--s-75) var(--s-75) var(--s-75) var(--s-200);
+        background: rgba(242, 242, 239, 0.72);
+        -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+        border-radius: var(--r-xl);
+        box-shadow: var(--shadow-2);
+        width: max-content; max-width: calc(100% - var(--s-400));
+    }
+    .lnav a { text-decoration: none; }
+    .lnav__links { display: flex; gap: var(--s-50); }
+    .lnav__links a {
+        padding: var(--s-75) var(--s-100); border-radius: var(--r-md);
+        font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink-2);
+        transition: background-color 300ms var(--ease), color 300ms var(--ease);
+    }
+    .lnav__links a:hover { background: rgba(26, 25, 20, 0.07); color: var(--ink); }
+    .lnav__actions { display: flex; align-items: center; gap: var(--s-50); }
+    .lnav__toggle {
+        display: none; width: 40px; height: 40px; border: 0; border-radius: var(--r-md);
+        background: transparent; cursor: pointer; position: relative; color: var(--ink);
+    }
+    .lnav__toggle span {
+        position: absolute; left: 11px; width: 18px; height: 2px; border-radius: 2px; background: currentColor;
+        transition: transform 500ms var(--ease);
+    }
+    .lnav__toggle span:first-child { top: 15px; }
+    .lnav__toggle span:last-child { top: 23px; }
+    .menu-open .lnav__toggle span:first-child { transform: translateY(4px) rotate(45deg); }
+    .menu-open .lnav__toggle span:last-child { transform: translateY(-4px) rotate(-45deg); }
+
+    .mpanel {
+        position: fixed; inset: 0; z-index: 40;
+        background: rgba(226, 226, 222, 0.94);
+        -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+        padding: 112px var(--s-300) var(--s-400);
+        display: flex; flex-direction: column; gap: var(--s-75);
+        opacity: 0; visibility: hidden;
+        transition: opacity 500ms var(--ease), visibility 0s linear 500ms;
+    }
+    .menu-open .mpanel { opacity: 1; visibility: visible; transition: opacity 500ms var(--ease); }
+    .mpanel a {
+        font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em;
+        color: var(--ink); text-decoration: none; padding: var(--s-75) 0;
+        opacity: 0; transform: translateY(24px);
+        transition: opacity 500ms var(--ease), transform 500ms var(--ease);
+    }
+    .menu-open .mpanel a { opacity: 1; transform: none; }
+    .mpanel a:nth-child(1) { transition-delay: 60ms; }
+    .mpanel a:nth-child(2) { transition-delay: 120ms; }
+    .mpanel a:nth-child(3) { transition-delay: 180ms; }
+    .mpanel a:nth-child(4) { transition-delay: 240ms; }
+    .mpanel a:nth-child(5) { transition-delay: 300ms; }
+
+    /* ---- Hero: panjara devori ------------------------------------------- */
+    .hero { height: calc(var(--cell) * 9); min-height: 640px; }
+    .hero .panjara__light { pointer-events: none; }
+    .hero__slab {
+        position: absolute; z-index: 3;
+        left: var(--cell); top: calc(var(--cell) * 2);
+        width: calc(var(--cell) * 9); min-height: calc(var(--cell) * 6);
+        padding: var(--s-600);
+        background: var(--concrete-2);
+        display: flex; flex-direction: column; justify-content: center;
+    }
+    .hero__title {
+        max-width: 680px;
+        background: linear-gradient(90deg, #000000, #666666);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: #000;
+    }
+    .hero__sub { max-width: 680px; margin-top: var(--s-300); color: var(--ink-2); }
+    .hero__cta { margin-top: var(--s-500); display: flex; flex-wrap: wrap; gap: var(--s-200); align-items: center; }
+    .hero__proof { display: flex; flex-wrap: wrap; gap: var(--s-75) var(--s-200); color: var(--ink-2); }
+    .hero__proof span { display: inline-flex; align-items: center; gap: var(--s-50); }
+    .hero__proof .ic { color: var(--success); }
+
+    /* ---- Umumiy bo'lim ritmi --------------------------------------------- */
+    .sec { padding: var(--s-900) 0; }
+    .sec-head { max-width: 680px; margin-bottom: var(--s-600); }
+    .sec-head p { margin-top: var(--s-200); color: var(--ink-2); }
+
+    /* ---- Muammo: eski yo'llar daftari ------------------------------------ */
+    .problem { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s-700); align-items: start; }
+    .problem__lead p { margin-top: var(--s-300); color: var(--ink-2); }
+    .ledger { list-style: none; margin: 0; padding: 0; }
+    .ledger li {
+        display: grid; grid-template-columns: 200px 1fr; gap: var(--s-300);
+        padding: var(--s-300) 0; border-top: 1px solid var(--line-strong);
+    }
+    .ledger li:last-child { border-bottom: 1px solid var(--line-strong); }
+    .ledger__name { display: flex; gap: var(--s-75); align-items: flex-start; color: var(--ink-3); }
+    .ledger__name s { text-decoration-thickness: 1.5px; }
+    .ledger__why { color: var(--ink-2); }
+    .ledger__answer {
+        margin-top: var(--s-300); padding: var(--s-300);
+        background: var(--shade); color: var(--on-shade); border-radius: var(--r-xl);
+        display: grid; grid-template-columns: auto 1fr; gap: var(--s-200); align-items: start;
+    }
+    .ledger__answer p { color: var(--on-shade-2); margin-top: var(--s-50); }
+    .ledger__answer .logo__mark { width: 40px; height: 40px; }
+
+    /* ---- Qanday ishlaydi -------------------------------------------------- */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; counter-reset: step; }
+    .step { padding: 0 var(--s-400) 0 0; position: relative; }
+    .step + .step { padding-left: var(--s-400); border-left: 1px solid var(--line-strong); }
+    .step__num {
+        font-family: var(--mono); font-size: 48px; line-height: 48px; font-weight: 600;
+        color: var(--tile); letter-spacing: -0.04em;
+    }
+    .step__icon { margin: var(--s-300) 0 var(--s-200); width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--shade); color: var(--sun); }
+    .step p { margin-top: var(--s-75); color: var(--ink-2); }
+
+    /* ---- Shior (so'zma so'z yorishadi) ----------------------------------- */
+    .tagline { background: var(--shade); color: var(--on-shade); padding: var(--s-900) 0; }
+    .tagline__text { max-width: 880px; }
+    .tagline__text .w { color: rgba(244, 243, 239, 0.3); transition: color 500ms var(--ease); }
+    .tagline__text .w.on { color: var(--on-shade); }
+    .tagline__text .w.w--sun.on { color: var(--sun); }
+    .tagline__by { margin-top: var(--s-400); color: var(--on-shade-2); }
+
+    /* ---- Anonimlik kafolatlari ------------------------------------------- */
+    .guard { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s-700); align-items: start; }
+    .guard__lead { position: sticky; top: 120px; }
+    .guard__lead p { margin-top: var(--s-200); color: var(--ink-2); }
+    .guard__list { margin: 0; }
+    .guard__item {
+        display: grid; grid-template-columns: 48px 1fr; gap: var(--s-200);
+        padding: var(--s-300) 0; border-top: 1px solid var(--line-strong);
+    }
+    .guard__item:last-child { border-bottom: 1px solid var(--line-strong); }
+    .guard__icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--concrete-2); color: var(--ink); }
+    .guard__item dd { margin: var(--s-50) 0 0; color: var(--ink-2); }
+
+    /* ---- Sohalar va devor namunasi --------------------------------------- */
+    .tabs { display: inline-flex; gap: var(--s-50); padding: var(--s-50); background: var(--concrete-2); border-radius: var(--r-lg); flex-wrap: wrap; }
+    .tab {
+        border: 0; background: transparent; cursor: pointer;
+        padding: var(--s-75) var(--s-200); border-radius: var(--r-sm);
+        font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+        transition: background-color 300ms var(--ease), color 300ms var(--ease);
+    }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected="true"] { background: var(--slab); color: var(--ink); box-shadow: var(--shadow-1); }
+    .demo { margin-top: var(--s-300); display: grid; grid-template-columns: 7fr 5fr; gap: var(--s-300); align-items: start; }
+    .demo .slab + .slab { margin-top: 0; }
+    .demo__head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-bottom: var(--s-300); }
+    .demo__samples { list-style: none; margin: 0; padding: 0; }
+    .demo__samples li { padding: var(--s-200) 0; border-top: 1px solid var(--line); }
+    .demo__samples li:first-child { border-top: 0; padding-top: 0; }
+    .demo__samples p { margin-bottom: var(--s-75); }
+    .js .demo [data-fade] { transition: opacity 300ms var(--ease); }
+    .js .demo.is-switching [data-fade] { opacity: 0; }
+
+    /* ---- Savollar -------------------------------------------------------- */
+    .faq { max-width: 760px; }
+    .faq details { border-top: 1px solid var(--line-strong); }
+    .faq details:last-child { border-bottom: 1px solid var(--line-strong); }
+    .faq summary {
+        list-style: none; cursor: pointer;
+        display: flex; justify-content: space-between; gap: var(--s-200); align-items: center;
+        padding: var(--s-300) 0;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary .ic { transition: transform 500ms var(--ease); color: var(--ink-3); }
+    .faq details[open] summary .ic { transform: rotate(45deg); }
+    .faq details p { padding: 0 var(--s-500) var(--s-300) 0; color: var(--ink-2); }
+
+    /* ---- Yakuniy chaqiruv ------------------------------------------------- */
+    .final { height: calc(var(--cell) * 6); }
+    .final__slab {
+        position: absolute; z-index: 3;
+        /* Panjara katakchalariga yopishadi: chap chekka doim blok chegarasida */
+        left: calc((100% - var(--cell) * 10) / 2);
+        left: round(down, calc((100% - var(--cell) * 10) / 2), var(--cell));
+        top: var(--cell);
+        width: calc(var(--cell) * 10); height: calc(var(--cell) * 4);
+        background: var(--concrete-2);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: var(--s-400);
+    }
+    .final__slab p { margin-top: var(--s-200); color: var(--ink-2); max-width: 560px; }
+    .final__slab .btn { margin-top: var(--s-400); }
+
+    .lfoot { padding: var(--s-600) 0 var(--s-500); }
+    .lfoot__grid { display: flex; justify-content: space-between; gap: var(--s-400); flex-wrap: wrap; align-items: flex-start; }
+    .lfoot__links { display: flex; gap: var(--s-300); flex-wrap: wrap; }
+    .lfoot a { color: var(--ink-2); text-decoration: none; }
+    .lfoot a:hover { color: var(--ink); text-decoration: underline; }
+
+    @media (max-width: 1100px) {
+        .hero__slab { width: calc(var(--cell) * 8); padding: var(--s-500); }
+    }
+    @media (max-width: 960px) {
+        .problem, .guard, .demo { grid-template-columns: 1fr; gap: var(--s-400); }
+        .guard__lead { position: static; }
+    }
+    @media (max-width: 860px) {
+        .lnav { left: var(--s-200); right: var(--s-200); transform: none; width: auto; max-width: none; justify-content: space-between; gap: var(--s-100); }
+        .lnav__links, .lnav__login { display: none; }
+        .lnav__toggle { display: block; }
+        .hero { height: auto; min-height: 0; padding: calc(var(--cell) * 4) 0 calc(var(--cell) * 2); }
+        .hero__slab { position: relative; left: auto; top: auto; width: auto; min-height: 0; padding: var(--s-400) var(--s-200); }
+        .sec { padding: var(--s-700) 0; }
+        .sec-head { margin-bottom: var(--s-400); }
+        .ledger li { grid-template-columns: 1fr; gap: var(--s-75); }
+        .steps { grid-template-columns: 1fr; gap: var(--s-400); }
+        .step, .step + .step { padding: 0; border-left: 0; }
+        .step + .step { padding-top: var(--s-400); border-top: 1px solid var(--line-strong); }
+        .tagline { padding: var(--s-800) 0; }
+        .final { height: auto; padding: var(--cell) 0; }
+        .final__slab { position: relative; left: auto; top: auto; transform: none; width: auto; height: auto; padding: var(--s-500) var(--s-200); }
+        .faq details p { padding-right: 0; }
+        .tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block header %}
+<header>
+    <nav class="lnav" aria-label="Asosiy">
+        <a href="/" aria-label="Fikrim, bosh sahifa">{% include 'partials/logo.html' %}</a>
+        <div class="lnav__links">
+            <a href="#qanday">Qanday ishlaydi</a>
+            <a href="#anonimlik">Anonimlik</a>
+            <a href="#sohalar">Sohalar</a>
+            <a href="#savollar">Savollar</a>
+        </div>
+        <div class="lnav__actions">
+            <a href="{% url 'login' %}" class="btn btn-ghost btn-sm lnav__login">Kirish</a>
+            <a href="{% url 'register' %}" class="btn btn-sm">Bepul boshlash</a>
+            <button type="button" class="lnav__toggle" aria-expanded="false" aria-controls="mpanel" aria-label="Menyuni ochish">
+                <span></span><span></span>
+            </button>
+        </div>
+    </nav>
+    <div class="mpanel" id="mpanel">
+        <a href="#qanday">Qanday ishlaydi</a>
+        <a href="#anonimlik">Anonimlik</a>
+        <a href="#sohalar">Sohalar</a>
+        <a href="#savollar">Savollar</a>
+        <a href="{% url 'login' %}">Kirish</a>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<!-- ===== Hero: panjara devori ===== -->
+<section class="hero panjara" id="hero" aria-labelledby="hero-title">
+    <div class="panjara__light" aria-hidden="true">
+        <div class="fragments">
+            <span class="fragment" style="top: 6%;">Navbatda qirq daqiqa kutdik · Hojatxonada suv yo'q · Ustoz juda tez tushuntiryapti</span>
+            <span class="fragment" style="top: 20%;">Osh sovuq keldi · Chekda menyudagidan qimmat narx · Kompyuter har o'n daqiqada qotyapti</span>
+            <span class="fragment" style="top: 34%;">Administrator qo'pol gapirdi · Xonada konditsioner ishlamaydi · Shifokor e'tiborli edi, rahmat</span>
+            <span class="fragment" style="top: 48%;">Tahlil natijasi bir haftada ham chiqmadi · Ofitsiant buyurtmani adashtirdi · Stol iflos edi</span>
+            <span class="fragment" style="top: 62%;">To'lov kuni ogohlantirmasdan o'zgardi · Musiqa juda baland · Qabulxonada hech kim yo'q edi</span>
+            <span class="fragment" style="top: 76%;">Darsdan keyin savol berishga vaqt yo'q · Narx ro'yxati osilmagan · Xodimlar xushmuomala</span>
+            <span class="fragment" style="top: 90%;">Wi Fi ishlamaydi · Kutish zali sovuq · Taom mazali, lekin porsiya kichik</span>
+        </div>
+        <div class="sun" id="sun"></div>
+    </div>
+    <div class="panjara__depth" aria-hidden="true"></div>
+    <div class="panjara__wall" aria-hidden="true"></div>
+
+    <div class="hero__slab">
+        <h1 class="heading-1 hero__title" id="hero-title">Mijozlar rostini yozadi.<br>Kim yozganini hech kim bilmaydi.</h1>
+        <p class="hero__sub text-lg-body">
+            Fikrim klinika, kafe, o'quv markazi va har qanday xizmat joyiga QR kod beradi.
+            Mijoz 30 soniyada anonim fikr qoldiradi, sun'iy intellekt uni toifalarga ajratadi,
+            siz esa muammoni janjalga aylanmasdan oldin bilasiz.
+        </p>
+        <div class="hero__cta">
+            <a href="{% url 'register' %}" class="btn btn-lg">
+                Bepul boshlash
+                <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+            <div class="hero__proof caption-1">
+                <span><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>Hozircha bepul</span>
+                <span><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>To'lov ma'lumoti so'ralmaydi</span>
+                <span><svg class="ic ic-sm" aria-hidden="true"><use href="#i-check-circle"/></svg>Mijozga ilova kerak emas</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Muammo ===== -->
+<section class="sec" aria-labelledby="muammo-title">
+    <div class="wrap problem">
+        <div class="problem__lead reveal">
+            <h2 class="heading-2" id="muammo-title">Shikoyat daftari ishlamaydi</h2>
+            <p class="text-lg-body">
+                Mijoz norozi, lekin indamaydi. Sababi oddiy: qo'rquv. Yozganini xodim
+                ko'radi, ariza imzo talab qiladi, ijtimoiy tarmoqdagi post esa sizga emas,
+                hammaga yetib boradi.
+            </p>
+        </div>
+        <div class="reveal">
+            <ul class="ledger">
+                <li>
+                    <span class="ledger__name title-2"><s>Shikoyat daftari</s></span>
+                    <span class="ledger__why body-3">Yozayotganini xodimlar ko'rib turadi. Mijoz keyin o'ziga munosabat o'zgarishidan qo'rqadi.</span>
+                </li>
+                <li>
+                    <span class="ledger__name title-2"><s>Rasmiy ariza</s></span>
+                    <span class="ledger__why body-3">Ism, familiya va imzo kerak. Anonimlik yo'q, jarayon uzoq va rasmiy.</span>
+                </li>
+                <li>
+                    <span class="ledger__name title-2"><s>Ijtimoiy tarmoq</s></span>
+                    <span class="ledger__why body-3">Fikr sizgacha yetib bormaydi, obro'ga esa zarar yetadi. Muammo o'z holicha qolaveradi.</span>
+                </li>
+            </ul>
+            <div class="ledger__answer">
+                <svg class="logo__mark" viewBox="0 0 32 32" aria-hidden="true" style="width: 40px; height: 40px;">
+                    <rect width="32" height="32" rx="6" fill="#D1D0C9"/>
+                    <path d="M16 3.5 Q18.6 13.4 28.5 16 Q18.6 18.6 16 28.5 Q13.4 18.6 3.5 16 Q13.4 13.4 16 3.5Z" fill="#E0A526"/>
+                </svg>
+                <div>
+                    <p class="title-2" style="color: var(--on-shade); margin: 0;">Fikrim bilan</p>
+                    <p class="body-3">Ism yo'q, imzo yo'q, ilova yo'q. Fikr to'g'ridan to'g'ri sizga keladi va hech kim, hatto siz ham, uni kim yozganini bila olmaysiz.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Qanday ishlaydi ===== -->
+<section class="sec" id="qanday" aria-labelledby="qanday-title" style="padding-top: 0;">
+    <div class="wrap">
+        <div class="sec-head reveal">
+            <h2 class="heading-2" id="qanday-title">Uch qadam, birinchi fikr bugunoq</h2>
+            <p class="text-lg-body">Sizdan bir marta sozlash, mijozdan yarim daqiqa.</p>
+        </div>
+        <div class="steps reveal">
+            <div class="step">
+                <div class="step__num num">1</div>
+                <div class="step__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-qr-code"/></svg></div>
+                <h3 class="heading-6">QR kodni joyiga qo'ying</h3>
+                <p class="body-3">Ro'yxatdan o'ting, tashkilotingizni qo'shing va QR kodni chop eting. Stol, xona yoki kassa yonida tursa yetarli.</p>
+            </div>
+            <div class="step">
+                <div class="step__num num">2</div>
+                <div class="step__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-pencil-simple-line"/></svg></div>
+                <h3 class="heading-6">Mijoz 30 soniyada yozadi</h3>
+                <p class="body-3">Login yo'q, ilova yo'q. Telefon kamerasi bilan skanerlaydi, yozadi, xohlasa rasm qo'shadi: buzuq jihoz, iflos stol.</p>
+            </div>
+            <div class="step">
+                <div class="step__num num">3</div>
+                <div class="step__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></div>
+                <h3 class="heading-6">Siz tartiblangan holda o'qiysiz</h3>
+                <p class="body-3">Sun'iy intellekt har fikrni beshta toifadan biriga ajratadi. Muammo qayerda ko'pligi kabinetda bir qarashda ko'rinadi.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Shior ===== -->
+<section class="tagline" aria-label="Bizning tamoyil">
+    <div class="wrap">
+        <p class="heading-1 tagline__text" id="tagline" data-sun-from="5">Biz anonimlikni va'da qilmaymiz. Uni texnik jihatdan ta'minlaymiz.</p>
+        <p class="tagline__by body-3">Har bir aniqlash yo'li kodda alohida yopilgan. Quyida qanday ekanini ko'rasiz.</p>
+    </div>
+</section>
+
+<!-- ===== Anonimlik ===== -->
+<section class="sec" id="anonimlik" aria-labelledby="anon-title">
+    <div class="wrap guard">
+        <div class="guard__lead reveal">
+            <h2 class="heading-2" id="anon-title">Anonimlik kodda yopilgan</h2>
+            <p class="text-lg-body">Mijoz rost gapirishi uchun unga ishonch kerak. Shuning uchun Fikrim kim yozganini bilib olishning har bir yo'lini texnik jihatdan yopadi.</p>
+        </div>
+        <dl class="guard__list reveal">
+            <div class="guard__item">
+                <div class="guard__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-user-circle-dashed"/></svg></div>
+                <div>
+                    <dt class="title-2">Akkaunt umuman yo'q</dt>
+                    <dd class="body-3">Mijoz ro'yxatdan o'tmaydi, telefon raqami yoki ismini yozmaydi.</dd>
+                </div>
+            </div>
+            <div class="guard__item">
+                <div class="guard__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-fingerprint"/></svg></div>
+                <div>
+                    <dt class="title-2">IP manzil saqlanmaydi</dt>
+                    <dd class="body-3">Bazaga faqat tuzlangan hash yoziladi. Undan IP manzilni qayta tiklab bo'lmaydi.</dd>
+                </div>
+            </div>
+            <div class="guard__item">
+                <div class="guard__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-map-pin"/></svg></div>
+                <div>
+                    <dt class="title-2">Rasmdagi joylashuv o'chiriladi</dt>
+                    <dd class="body-3">Har bir rasm qayta chiziladi: GPS, telefon modeli va sana yangi faylga o'tmaydi.</dd>
+                </div>
+            </div>
+            <div class="guard__item">
+                <div class="guard__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-file"/></svg></div>
+                <div>
+                    <dt class="title-2">Fayl nomi almashtiriladi</dt>
+                    <dd class="body-3">Asl nom tashlab yuboriladi va o'rniga tasodifiy nom beriladi.</dd>
+                </div>
+            </div>
+            <div class="guard__item">
+                <div class="guard__icon"><svg class="ic ic-lg" aria-hidden="true"><use href="#i-eye-slash"/></svg></div>
+                <div>
+                    <dt class="title-2">Fikrni faqat siz ko'rasiz</dt>
+                    <dd class="body-3">Xodimlar ham, boshqa tashkilotlar ham, tashqi foydalanuvchilar ham fikrlarni ko'ra olmaydi.</dd>
+                </div>
+            </div>
+        </dl>
+    </div>
+</section>
+
+<!-- ===== Sohalar ===== -->
+<section class="sec" id="sohalar" aria-labelledby="soha-title" style="padding-top: 0;">
+    <div class="wrap">
+        <div class="sec-head reveal">
+            <h2 class="heading-2" id="soha-title">Har qanday soha tilida tushunadi</h2>
+            <p class="text-lg-body">12 soha, 90 ga yaqin tashkilot turi. Klinikada asosiy xizmat davolash, kafeda taom, o'quv markazida dars: sun'iy intellekt fikrni shunga qarab toifalaydi.</p>
+        </div>
+        <div class="reveal">
+            <div class="tabs" role="tablist" aria-label="Soha namunasi">
+                <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="demo" data-sector="klinika">Klinika</button>
+                <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="demo" data-sector="kafe" tabindex="-1">Kafe</button>
+                <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="demo" data-sector="oquv" tabindex="-1">O'quv markazi</button>
+                <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="demo" data-sector="game" tabindex="-1">Game center</button>
+            </div>
+            <div class="demo" id="demo" role="tabpanel" aria-live="polite">
+                <div class="slab slab-lg">
+                    <div class="demo__head">
+                        <h3 class="heading-6">Fikrlar devori</h3>
+                        <span class="chip">Namuna ma'lumot</span>
+                    </div>
+                    <div data-fade>{% include 'partials/wall.html' with categories=demo_categories total_count=0 %}</div>
+                </div>
+                <div class="slab slab-lg">
+                    <div class="demo__head">
+                        <h3 class="heading-6">So'nggi fikrlar</h3>
+                    </div>
+                    <ul class="demo__samples" data-fade id="demo-samples"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Savollar ===== -->
+<section class="sec" id="savollar" aria-labelledby="faq-title" style="padding-top: 0;">
+    <div class="wrap">
+        <div class="sec-head reveal">
+            <h2 class="heading-2" id="faq-title">Ko'p beriladigan savollar</h2>
+        </div>
+        <div class="faq reveal">
+            <details>
+                <summary class="title-2">Mijoz kimligini bilib olish mumkinmi? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Yo'q. Akkaunt, ism yoki telefon raqami so'ralmaydi, IP manzil saqlanmaydi, rasmlardan joylashuv va telefon ma'lumotlari o'chiriladi. Kabinetda faqat fikr matni, rasm va vaqt ko'rinadi.</p>
+            </details>
+            <details>
+                <summary class="title-2">Mijozga ilova yoki ro'yxatdan o'tish kerakmi? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Kerak emas. QR kod oddiy veb sahifani ochadi. Mijoz yozadi, yuboradi va tamom.</p>
+            </details>
+            <details>
+                <summary class="title-2">Qaysi tashkilotlar uchun mos? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Mijoz bilan ishlaydigan har qanday joy uchun: klinika va dorixona, kafe va restoran, o'quv markazi va maktab, game center, go'zallik saloni, mehmonxona, avtoservis, bank filiali va boshqalar. Ro'yxatda 12 soha bo'yicha 90 ga yaqin tur bor.</p>
+            </details>
+            <details>
+                <summary class="title-2">Fikrlarni kim ko'radi? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Faqat tashkilotni qo'shgan hisob egasi. Boshqa tashkilotlar va tashqi foydalanuvchilar ularni ko'ra olmaydi.</p>
+            </details>
+            <details>
+                <summary class="title-2">Sun'iy intellekt fikrni qanday toifalaydi? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Google Gemini har bir fikrni beshta toifadan biriga ajratadi: xodimlar, sharoit, asosiy xizmat, narx va to'lov, boshqa. Asosiy xizmat sohangizga moslashadi. Toifa fikr yuborilgandan keyin bir necha soniyada paydo bo'ladi.</p>
+            </details>
+            <details>
+                <summary class="title-2">Mijoz rasm yubora oladimi? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Ha, 10 tagacha rasm. Telefon kamerasidan yoki galereyadan tanlanadi va saqlashdan oldin barcha yashirin ma'lumotlardan tozalanadi.</p>
+            </details>
+            <details>
+                <summary class="title-2">Bitta tashkilotga nechta QR kod beriladi? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Hozircha har bir tashkilotga bitta QR kod beriladi. Uni istalgancha nusxada chop etib, bir nechta joyga qo'yishingiz mumkin.</p>
+            </details>
+            <details>
+                <summary class="title-2">Narxi qancha? <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+                <p class="body-3">Hozircha bepul. Ro'yxatdan o'tishda to'lov ma'lumoti so'ralmaydi.</p>
+            </details>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Yakuniy chaqiruv ===== -->
+<section class="final panjara" aria-labelledby="final-title">
+    <div class="panjara__light" aria-hidden="true">
+        <div class="sun" style="transform: translate(20vw, 120px);"></div>
+        <div class="sun" style="transform: translate(80vw, 360px);"></div>
+    </div>
+    <div class="panjara__depth" aria-hidden="true"></div>
+    <div class="panjara__wall" aria-hidden="true"></div>
+    <div class="final__slab">
+        <h2 class="heading-3" id="final-title">Mijozlaringiz nima deyotganini bugun eshiting</h2>
+        <p class="body-3">Ro'yxatdan o'ting, tashkilotingizni qo'shing va birinchi QR kodingizni yuklab oling.</p>
+        <a href="{% url 'register' %}" class="btn btn-lg">
+            Bepul boshlash
+            <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+    </div>
+</section>
+{% endblock %}
+
+{% block footer %}
+<footer class="lfoot">
+    <div class="wrap lfoot__grid">
+        <div>
+            {% include 'partials/logo.html' %}
+            <p class="caption-2 faint" style="margin-top: var(--s-75);">you say we do</p>
+        </div>
+        <nav class="lfoot__links body-6" aria-label="Pastki">
+            <a href="#qanday">Qanday ishlaydi</a>
+            <a href="#anonimlik">Anonimlik</a>
+            <a href="#savollar">Savollar</a>
+            <a href="{% url 'privacy' %}">Maxfiylik</a>
+            <a href="{% url 'login' %}">Kirish</a>
+        </nav>
+    </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Mijoz kimligini bilib olish mumkinmi?", "acceptedAnswer": {"@type": "Answer", "text": "Yo'q. Akkaunt, ism yoki telefon raqami so'ralmaydi, IP manzil saqlanmaydi, rasmlardan joylashuv va telefon ma'lumotlari o'chiriladi."}},
+    {"@type": "Question", "name": "Mijozga ilova yoki ro'yxatdan o'tish kerakmi?", "acceptedAnswer": {"@type": "Answer", "text": "Kerak emas. QR kod oddiy veb sahifani ochadi."}},
+    {"@type": "Question", "name": "Narxi qancha?", "acceptedAnswer": {"@type": "Answer", "text": "Hozircha bepul. Ro'yxatdan o'tishda to'lov ma'lumoti so'ralmaydi."}}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---- Mobil menyu ---- */
+    var toggle = document.querySelector('.lnav__toggle');
+    var panel = document.getElementById('mpanel');
+    function setMenu(open) {
+        document.body.classList.toggle('menu-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Menyuni yopish' : 'Menyuni ochish');
+    }
+    toggle.addEventListener('click', function () {
+        setMenu(!document.body.classList.contains('menu-open'));
+    });
+    panel.addEventListener('click', function (e) { if (e.target.tagName === 'A') setMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
+    /* ---- Quyosh: kursor ortidan panjara teshiklarini yoritadi ---- */
+    var hero = document.getElementById('hero');
+    var sun = document.getElementById('sun');
+    if (hero && sun && !reduce) {
+        var box = hero.getBoundingClientRect();
+        var tx = box.width * 0.78, ty = box.height * 0.42, x = tx, y = ty, raf = null;
+        function step() {
+            x += (tx - x) * 0.08; y += (ty - y) * 0.08;
+            sun.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+            raf = (Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5) ? requestAnimationFrame(step) : null;
+        }
+        step();
+        if (window.matchMedia('(hover: hover)').matches) {
+            hero.addEventListener('pointermove', function (e) {
+                var r = hero.getBoundingClientRect();
+                tx = e.clientX - r.left; ty = e.clientY - r.top;
+                if (!raf) raf = requestAnimationFrame(step);
+            });
+        } else {
+            /* Sensorli ekranda quyosh o'zi sekin aylanadi */
+            var t = 0;
+            setInterval(function () {
+                t += 1;
+                var r = hero.getBoundingClientRect();
+                tx = r.width * (0.5 + 0.35 * Math.cos(t / 3));
+                ty = r.height * (0.3 + 0.2 * Math.sin(t / 2));
+                if (!raf) raf = requestAnimationFrame(step);
+            }, 1200);
+        }
+    }
+
+    /* ---- Fikr parchalari: sahifa siljiganda panjara ortidan o'tadi ----
+       O'z-o'zidan aylanmaydi: harakat faqat foydalanuvchi aylantirganda. */
+    var frags = hero ? hero.querySelectorAll('.fragment') : [];
+    if (frags.length && !reduce) {
+        var fTick = false;
+        function shift() {
+            fTick = false;
+            var y = Math.min(window.scrollY, hero.offsetHeight);
+            frags.forEach(function (f, i) {
+                var dir = i % 2 ? 1 : -1;
+                f.style.setProperty('--shift', (dir * y * (0.35 + (i % 3) * 0.12) - (i % 2 ? 260 : 0)) + 'px');
+            });
+        }
+        shift();
+        window.addEventListener('scroll', function () {
+            if (!fTick && window.scrollY < hero.offsetHeight * 1.2) { fTick = true; requestAnimationFrame(shift); }
+        }, { passive: true });
+    }
+
+    /* ---- Shior: so'zlar o'qish tartibida yorishadi ---- */
+    var tag = document.getElementById('tagline');
+    if (tag) {
+        var sunFrom = parseInt(tag.getAttribute('data-sun-from'), 10);
+        var words = tag.textContent.trim().split(/\s+/);
+        tag.innerHTML = words.map(function (w, i) {
+            return '<span class="w' + (i >= sunFrom ? ' w--sun' : '') + '">' + w + '</span>';
+        }).join(' ');
+        var spans = tag.querySelectorAll('.w');
+        if (reduce) {
+            spans.forEach(function (s) { s.classList.add('on'); });
+        } else {
+            var ticking = false;
+            function paint() {
+                ticking = false;
+                var line = window.innerHeight * 0.62;
+                spans.forEach(function (s) {
+                    if (s.getBoundingClientRect().top < line) s.classList.add('on');
+                });
+            }
+            /* Faqat shior ko'rinib turganda tinglaymiz, har kadrda emas */
+            var watching = false;
+            function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }
+            new IntersectionObserver(function (es) {
+                es.forEach(function (e) {
+                    if (e.isIntersecting && !watching) { watching = true; window.addEventListener('scroll', onScroll, { passive: true }); paint(); }
+                    if (!e.isIntersecting && watching) { watching = false; window.removeEventListener('scroll', onScroll); }
+                });
+            }).observe(tag);
+        }
+    }
+
+    /* ---- Sohalar namunasi (namuna ma'lumot) ---- */
+    var DATA = {
+        klinika: {
+            asosiy: "Tibbiy xizmat va dori-darmon",
+            counts: { xodimlar: 23, sharoit: 17, asosiy: 11, moliyaviy: 7, boshqa: 3 },
+            samples: [
+                ["Qabulxonada qirq daqiqa kutdik, hech kim tushuntirmadi.", "xodimlar"],
+                ["Uchinchi qavatdagi hojatxonada suv yo'q.", "sharoit"],
+                ["Tahlil natijasi bir haftadan keyin ham chiqmadi.", "asosiy"]
+            ]
+        },
+        kafe: {
+            asosiy: "Taom va ichimliklar sifati",
+            counts: { xodimlar: 9, sharoit: 6, asosiy: 21, moliyaviy: 8, boshqa: 2 },
+            samples: [
+                ["Osh sovuq keldi, guruch ham pishmagan edi.", "asosiy"],
+                ["Ofitsiant buyurtmani ikki marta adashtirdi.", "xodimlar"],
+                ["Chekda menyudagidan qimmat narx turibdi.", "moliyaviy"]
+            ]
+        },
+        oquv: {
+            asosiy: "Ta'lim sifati va o'quv jarayoni",
+            counts: { xodimlar: 8, sharoit: 13, asosiy: 19, moliyaviy: 5, boshqa: 4 },
+            samples: [
+                ["Ustoz yangi mavzuni juda tez o'tib ketyapti.", "asosiy"],
+                ["Xonada konditsioner ishlamaydi, darsda o'tirib bo'lmaydi.", "sharoit"],
+                ["To'lov kuni ogohlantirmasdan o'zgartirildi.", "moliyaviy"]
+            ]
+        },
+        game: {
+            asosiy: "O'yinlar va ko'ngilochar xizmat",
+            counts: { xodimlar: 4, sharoit: 12, asosiy: 25, moliyaviy: 9, boshqa: 3 },
+            samples: [
+                ["Yettinchi kompyuterda o'yin har o'n daqiqada qotyapti.", "asosiy"],
+                ["Administrator juda qo'pol gapirdi.", "xodimlar"],
+                ["Tungi tarif soat 22 dan emas, 23 dan boshlanarkan.", "moliyaviy"]
+            ]
+        }
+    };
+    var LABELS = { xodimlar: "Xodimlar va xizmat ko'rsatish", sharoit: "Texnik ta'minot va sharoitlar", moliyaviy: "Moliyaviy masalalar va narxlar", boshqa: "Boshqa masalalar" };
+    var demo = document.getElementById('demo');
+    var samples = document.getElementById('demo-samples');
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+
+    function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+    function render(key) {
+        var d = DATA[key];
+        var total = 0, k;
+        for (k in d.counts) total += d.counts[k];
+        demo.querySelectorAll('.wall__row').forEach(function (row) {
+            var cat = row.getAttribute('data-cat');
+            var n = d.counts[cat];
+            row.querySelector('.wall__label').textContent = cat === 'asosiy' ? d.asosiy : LABELS[cat];
+            row.querySelector('.wall__count').textContent = n;
+            row.querySelector('.wall__pct').textContent = Math.round(n * 100 / total) + '%';
+            var blocks = row.querySelector('.wall__blocks');
+            blocks.innerHTML = new Array(n + 1).join('<i></i>');
+        });
+        var total_el = demo.querySelector('.wall__total');
+        if (total_el) total_el.textContent = total;
+        samples.innerHTML = d.samples.map(function (s) {
+            var label = s[1] === 'asosiy' ? d.asosiy : LABELS[s[1]];
+            return '<li><p class="body-3">' + esc(s[0]) + '</p><span class="badge cat-' + s[1] + '">' + esc(label) + '</span></li>';
+        }).join('');
+    }
+    function select(tab) {
+        tabs.forEach(function (t) {
+            var on = t === tab;
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.tabIndex = on ? 0 : -1;
+        });
+        demo.classList.add('is-switching');
+        setTimeout(function () { render(tab.getAttribute('data-sector')); demo.classList.remove('is-switching'); }, reduce ? 0 : 200);
+    }
+    tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { select(t); });
+        t.addEventListener('keydown', function (e) {
+            var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+            if (j === null) return;
+            var n = tabs[(j + tabs.length) % tabs.length];
+            n.focus(); select(n);
+        });
+    });
+    render('klinika');
+})();
+</script>
+{% endblock %}

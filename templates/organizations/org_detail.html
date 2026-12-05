@@ -2,307 +2,207 @@
 
 {% block title %}{{ org.name }} - Fikrim{% endblock %}
 
+{% block extra_head %}
+<style>
+    .od { display: grid; grid-template-columns: minmax(0, 8fr) minmax(280px, 4fr); gap: var(--s-300); align-items: start; }
+    .od__head-meta { display: flex; gap: var(--s-75); align-items: flex-start; color: var(--ink-3); }
+    .od__head-meta .ic { margin-top: 2px; }
+    .slab-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-200); margin-bottom: var(--s-300); flex-wrap: wrap; }
+
+    .filters { display: flex; gap: var(--s-75); flex-wrap: wrap; margin-bottom: var(--s-300); }
+    .filter {
+        display: inline-flex; align-items: center; gap: var(--s-75);
+        padding: var(--s-50) var(--s-100); border-radius: var(--r-md);
+        border: 1px solid var(--line-strong); color: var(--ink-2); text-decoration: none;
+        font-size: 14px; line-height: 20px; font-weight: 500;
+        transition: background-color 300ms var(--ease), color 300ms var(--ease), border-color 300ms var(--ease);
+    }
+    .filter::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--cat, transparent); }
+    .filter--all::before { display: none; }
+    .filter:hover { background: var(--concrete); color: var(--ink); }
+    .filter[aria-current="true"] { background: var(--shade); border-color: var(--shade); color: var(--on-shade); }
+    .filter__n { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+    .filter[aria-current="true"] .filter__n { color: var(--on-shade-2); }
+
+    .fb-list { list-style: none; margin: 0; padding: 0; max-height: 720px; overflow-y: auto; scrollbar-width: thin; }
+    .fb { padding: var(--s-300) 0; border-top: 1px solid var(--line); }
+    .fb:first-child { border-top: 0; padding-top: 0; }
+    .fb__text { white-space: pre-line; overflow-wrap: anywhere; }
+    .fb__meta { display: flex; gap: var(--s-75) var(--s-200); flex-wrap: wrap; align-items: center; margin-top: var(--s-100); color: var(--ink-3); }
+    .fb__pending { display: inline-flex; align-items: center; gap: var(--s-50); color: var(--ink-3); }
+    .thumbs { display: flex; gap: var(--s-75); flex-wrap: wrap; margin-top: var(--s-100); }
+    .thumbs a { display: block; border-radius: var(--r-md); overflow: hidden; outline-offset: 2px; }
+    .thumbs img { width: 88px; height: 88px; object-fit: cover; transition: transform 500ms var(--ease); }
+    .thumbs a:hover img { transform: scale(1.04); }
+
+    .qr { text-align: center; }
+    .qr__frame { background: #fff; border-radius: var(--r-lg); padding: var(--s-200); margin: var(--s-200) auto var(--s-200); max-width: 240px; box-shadow: inset 0 0 0 1px var(--line); }
+    .qr__frame img { width: 100%; height: auto; image-rendering: pixelated; }
+    .copy { display: flex; gap: var(--s-75); margin-top: var(--s-200); text-align: left; }
+    .copy input { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; padding: var(--s-75) var(--s-100); }
+    .aside > * + * { margin-top: var(--s-300); }
+    .empty-note { display: flex; gap: var(--s-200); align-items: flex-start; padding: var(--s-300); background: var(--concrete); border-radius: var(--r-lg); }
+    .empty-note .ic { color: var(--sun); background: var(--shade); border-radius: var(--r-md); padding: 10px; width: 44px; height: 44px; }
+
+    @media (max-width: 960px) {
+        .od { grid-template-columns: 1fr; }
+        .qr__frame { max-width: 200px; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="mb-2">
-    <a href="{% url 'dashboard' %}" class="back-link">&larr; Orqaga qaytish</a>
-</div>
+<div class="page">
+    <div class="wrap">
+        <div class="back">
+            <a href="{% url 'dashboard' %}" class="link-arrow body-5">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                Tashkilotlar
+            </a>
+        </div>
 
-<div style="display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: flex-start;">
-    <div style="flex: 1 1 340px;">
-        <div class="card">
-            <div class="row-between mb-2" style="align-items: flex-start;">
-                <div>
-                    <h2 class="mb-1">{{ org.name }}</h2>
-                    <p class="text-muted text-sm mb-0">{{ org.get_org_type_display }} &middot; {{ org.address }}</p>
-                </div>
-                <div class="row" style="flex-shrink: 0;">
-                    <a href="{% url 'edit_organization' org.id %}" class="btn btn-outline btn-sm">Tahrirlash</a>
-                    <a href="{% url 'delete_organization' org.id %}" class="btn btn-danger btn-sm">O'chirish</a>
-                </div>
+        <div class="page-head">
+            <div class="page-head__text">
+                <span class="chip">{{ org.get_org_type_display }}</span>
+                <h1 class="heading-4">{{ org.name }}</h1>
+                <p class="od__head-meta caption-2">
+                    <svg class="ic ic-sm" aria-hidden="true"><use href="#i-map-pin"/></svg>
+                    {{ org.address }}
+                </p>
+            </div>
+            <div class="row">
+                <a href="{% url 'edit_organization' org.id %}" class="btn btn-quiet btn-sm">
+                    <svg class="ic ic-sm" aria-hidden="true"><use href="#i-pencil-simple"/></svg>
+                    Tahrirlash
+                </a>
+                <a href="{% url 'delete_organization' org.id %}" class="btn btn-danger btn-sm">
+                    <svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash"/></svg>
+                    O'chirish
+                </a>
             </div>
         </div>
 
-        <!-- ══════════════════════════════════════════════════════════════
-             AI TAHLIL — Grafik ko'rinish
-             ══════════════════════════════════════════════════════════════ -->
-        <div class="card">
-            <div class="row-between mb-2">
-                <h3 class="mb-0">📊 AI tahlili</h3>
-                <span class="chip chip-accent">Gemini AI</span>
-            </div>
-
-            {% comment %}
-                Fikr yo'q bo'lsa panel yashirilmaydi, chunki rahbar bo'limning
-                mavjudligini va qanday toifalar borligini bilishi kerak. Nol
-                ma'lumotni diagramma bilan ko'rsatib bo'lmaydi, shuning uchun
-                grafik o'rniga toifalar ro'yxati chiziladi.
-            {% endcomment %}
-            {% if total_count == 0 %}
-            <p class="text-muted text-sm mb-3">
-                Hozircha tahlil qilinadigan fikr yo'q. Birinchi fikr kelgach,
-                bu yerda toifalar bo'yicha taqsimot va diagrammalar paydo bo'ladi.
-            </p>
-            <div class="chart-legend" style="border-top: none; padding-top: 0;">
-                {% for cat in categories %}
-                <div class="legend-item">
-                    <span class="legend-dot legend-dot-{{ cat.key }}"></span>
-                    <span class="legend-label">{{ cat.label }}</span>
-                    <span class="legend-value">0</span>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-
-            <div class="chart-grid">
-                <!-- Donut diagramma -->
-                <div class="chart-box">
-                    <canvas id="categoryDonut"></canvas>
-                    <div class="chart-center-label">
-                        <span class="chart-center-num">{{ total_count }}</span>
-                        <span class="chart-center-text">jami fikr</span>
+        <div class="od">
+            <div>
+                <!-- Fikrlar devori -->
+                <section class="slab slab-lg" aria-labelledby="devor-title">
+                    <div class="slab-head">
+                        <h2 class="heading-6" id="devor-title">Fikrlar devori</h2>
+                        <span class="chip chip-sun">
+                            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sparkle"/></svg>
+                            Gemini toifalaydi
+                        </span>
                     </div>
-                </div>
-                <!-- Bar diagramma -->
-                <div class="chart-box">
-                    <canvas id="categoryBar"></canvas>
-                </div>
-            </div>
-
-            <!-- Toifa legendasi -->
-            <div class="chart-legend">
-                {% for cat in categories %}
-                <div class="legend-item">
-                    <span class="legend-dot legend-dot-{{ cat.key }}"></span>
-                    <span class="legend-label">{{ cat.label }}</span>
-                    <span class="legend-value">{{ cat.count }}</span>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-        </div>
-
-        <!-- ── Fikrlar va filtr ── -->
-        <div class="card">
-            <div class="row-between mb-1">
-                <h3 class="mb-0">Mijozlar fikrlari</h3>
-                <span class="chip">{{ feedbacks|length }} ta</span>
-            </div>
-
-            <!-- Toifa filtrlash tugmalari -->
-            {% if total_count > 0 %}
-            <div class="filter-bar">
-                <a href="{% url 'org_detail' org.id %}"
-                   class="filter-btn {% if not selected_category %}active{% endif %}">
-                    Barchasi
-                    <span class="filter-count">{{ total_count }}</span>
-                </a>
-                {% for cat in categories %}
-                {% if cat.count > 0 %}
-                <a href="{% url 'org_detail' org.id %}?category={{ cat.key }}"
-                   class="filter-btn {% if selected_category == cat.key %}active{% endif %}">
-                    {{ cat.label }}
-                    <span class="filter-count">{{ cat.count }}</span>
-                </a>
-                {% endif %}
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            {% if feedbacks %}
-                <div class="divided" style="max-height: 520px; overflow-y: auto;">
-                    {% for feedback in feedbacks %}
-                        <div class="feedback-item">
-                            <div class="row-between" style="align-items: flex-start; gap: 0.5rem;">
-                                <p style="margin: 0 0 0.35rem; flex: 1;">{{ feedback.text }}</p>
-                                <span class="badge badge-{{ feedback.category }}">
-                                    {{ feedback.category_label }}
-                                </span>
-                            </div>
-                            {% if feedback.images.all %}
-                                <div class="feedback-thumbs">
-                                    {% for rasm in feedback.images.all %}
-                                        <a href="{{ rasm.image.url }}" target="_blank" rel="noopener"
-                                           title="Kattalashtirish uchun bosing">
-                                            <img src="{{ rasm.image.url }}" alt="Fikrga biriktirilgan rasm"
-                                                 loading="lazy" class="feedback-thumb">
-                                        </a>
-                                    {% endfor %}
-                                </div>
-                            {% endif %}
-                            <small class="text-muted">
-                                {{ feedback.created_at|date:"d M Y, H:i" }}
-                                {% if feedback.room %} &middot; {{ feedback.room }}{% endif %}
-                            </small>
+                    {% if total_count == 0 %}
+                    <div class="empty-note" style="margin-bottom: var(--s-300);">
+                        <svg class="ic" aria-hidden="true"><use href="#i-qr-code"/></svg>
+                        <div>
+                            <p class="body-2">Hozircha fikr yo'q</p>
+                            <p class="body-6 muted" style="margin-top: var(--s-50);">QR kodni chop eting va mijozlar ko'radigan joyga qo'ying. Har bir yangi fikr shu devorga bitta blok bo'lib qo'shiladi.</p>
                         </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                {% if selected_category %}
-                    <p class="text-muted text-sm mb-0">Bu toifada hozircha fikrlar yo'q.</p>
-                {% else %}
-                    <p class="text-muted text-sm mb-0">Hozircha fikrlar yo'q. QR kodni mijozlarga ko'rsating.</p>
-                {% endif %}
-            {% endif %}
-        </div>
-    </div>
+                    </div>
+                    {% endif %}
+                    {% include 'partials/wall.html' %}
+                </section>
 
-    <div style="flex: 0 1 300px; min-width: 260px;">
-        <div class="card text-center">
-            <h3 class="mb-1">QR Kod</h3>
-            <p class="text-muted text-sm">Mijozlar skaner qilib fikr qoldiradi</p>
-            <img src="{% url 'organization_qr' org.id %}" alt="QR kod"
-                 style="width: 100%; max-width: 220px; height: auto; margin: 0.75rem auto 1.25rem; display: block; border-radius: var(--radius-sm); background: #fff; padding: 0.5rem;">
-            <a href="{% url 'organization_qr' org.id %}?download=1" class="btn btn-block">Yuklab olish</a>
-            <div class="mt-3" style="text-align: left;">
-                <p class="text-muted text-sm mb-1">Yoki havolani ulashing:</p>
-                <input type="text" value="{{ feedback_link }}" readonly class="form-input text-sm" onclick="this.select();">
+                <!-- Fikrlar ro'yxati -->
+                <section class="slab slab-lg" id="fikrlar" aria-labelledby="fikr-title">
+                    <div class="slab-head" style="margin-bottom: var(--s-200);">
+                        <h2 class="heading-6" id="fikr-title">Mijozlar fikrlari</h2>
+                        <span class="caption-1 muted"><span class="num">{{ feedbacks|length }}</span> ta</span>
+                    </div>
+
+                    {% if total_count > 0 %}
+                    <nav class="filters" aria-label="Toifa bo'yicha filtr">
+                        <a href="{% url 'org_detail' org.id %}#fikrlar" class="filter filter--all" {% if not selected_category %}aria-current="true"{% endif %}>
+                            Barchasi <span class="filter__n">{{ total_count }}</span>
+                        </a>
+                        {% for cat in categories %}{% if cat.count > 0 %}
+                        <a href="{% url 'org_detail' org.id %}?category={{ cat.key }}#fikrlar" class="filter cat-{{ cat.key }}" {% if selected_category == cat.key %}aria-current="true"{% endif %}>
+                            {{ cat.label }} <span class="filter__n">{{ cat.count }}</span>
+                        </a>
+                        {% endif %}{% endfor %}
+                    </nav>
+                    {% endif %}
+
+                    {% if feedbacks %}
+                    <ul class="fb-list">
+                        {% for feedback in feedbacks %}
+                        <li class="fb">
+                            <p class="fb__text body-3">{{ feedback.text }}</p>
+                            {% if feedback.images.all %}
+                            <div class="thumbs">
+                                {% for rasm in feedback.images.all %}
+                                <a href="{{ rasm.image.url }}" target="_blank" rel="noopener" title="Kattalashtirish uchun bosing">
+                                    <img src="{{ rasm.image.url }}" alt="Fikrga biriktirilgan rasm" loading="lazy">
+                                </a>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <div class="fb__meta caption-5">
+                                {% if feedback.classified_at %}
+                                <span class="badge cat-{{ feedback.category }}">{{ feedback.category_label }}</span>
+                                {% else %}
+                                <span class="fb__pending caption-4"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-clock"/></svg>Toifalanmoqda</span>
+                                {% endif %}
+                                <time datetime="{{ feedback.created_at|date:'c' }}">{{ feedback.created_at|date:"d.m.Y, H:i" }}</time>
+                                {% if feedback.room %}<span>{{ feedback.room }}</span>{% endif %}
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% elif selected_category %}
+                    <p class="body-6 muted">Bu toifada hozircha fikr yo'q. <a href="{% url 'org_detail' org.id %}#fikrlar">Barcha fikrlarni ko'rish</a></p>
+                    {% else %}
+                    <p class="body-6 muted">Fikrlar shu yerda, eng yangisi tepada chiqadi.</p>
+                    {% endif %}
+                </section>
             </div>
-        </div>
 
-        <!-- ── AI toifalash haqida izoh ── -->
-        <div class="card">
-            <h3 class="mb-1" style="font-size: 0.9rem;">🤖 AI toifalash</h3>
-            <p class="text-muted text-sm mb-0">
-                Har bir yangi fikr Gemini AI tomonidan avtomatik ravishda toifaga ajratiladi.
-                Bu sizga muammoli sohalarni tezroq aniqlashda yordam beradi.
-            </p>
+            <aside class="aside" aria-label="QR kod">
+                <section class="slab qr">
+                    <h2 class="heading-6">QR kod</h2>
+                    <p class="caption-2 muted" style="margin-top: var(--s-50);">Mijozlar skanerlab, anonim fikr qoldiradi</p>
+                    <div class="qr__frame">
+                        <img src="{% url 'organization_qr' org.id %}" alt="{{ org.name }} uchun fikr bildirish QR kodi" width="208" height="208">
+                    </div>
+                    <a href="{% url 'organization_qr' org.id %}?download=1" class="btn btn-block">
+                        <svg class="ic" aria-hidden="true"><use href="#i-download-simple"/></svg>
+                        PNG yuklab olish
+                    </a>
+                    <div class="copy">
+                        <label for="fikr-havola" class="sr-only">Fikr bildirish havolasi</label>
+                        <input type="text" id="fikr-havola" value="{{ feedback_link }}" readonly class="form-input">
+                        <button type="button" class="icon-btn" id="nusxa" aria-label="Havoladan nusxa olish" title="Nusxa olish" style="width: 40px; height: 40px;">
+                            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-copy"/></svg>
+                        </button>
+                    </div>
+                    <p class="caption-5 faint" id="nusxa-holat" role="status" style="margin-top: var(--s-75); min-height: 16px; text-align: left;"></p>
+                </section>
+
+                <div class="notice">
+                    <svg class="ic" aria-hidden="true"><use href="#i-lock-simple"/></svg>
+                    <p class="body-6">Fikrni <strong>faqat siz</strong> ko'rasiz. Kim yozgani hech qayerda saqlanmaydi, rasmlardan joylashuv o'chiriladi.</p>
+                </div>
+            </aside>
         </div>
     </div>
 </div>
+{% endblock %}
 
-<!-- Chart.js CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-
-{% if total_count > 0 %}
+{% block scripts %}
 <script>
 (function () {
-    // ── Ma'lumotlar ──
-    const labels = [{% for cat in categories %}"{{ cat.label }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
-    const values = [{% for cat in categories %}{{ cat.count }}{% if not forloop.last %}, {% endif %}{% endfor %}];
-
-    // ── Ranglar base.html dagi CSS o'zgaruvchilaridan o'qiladi ──
-    // --series-* yagona manba: palitra o'zgarsa yoki rejim almashsa,
-    // bu fayl tahrirlanmaydi. Legenda nuqtalari ham o'sha qiymatlarni
-    // ishlatadi, shuning uchun grafik va legenda hech qachon ajralmaydi.
-    const css = getComputedStyle(document.documentElement);
-    const token = function (nom) { return css.getPropertyValue(nom).trim(); };
-
-    const COLORS = {
-        bg: ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5'].map(token),
-    };
-
-    // ── Umumiy Chart.js sozlamalar ──
-    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const textColor = token('--text');
-    const surfaceColor = token('--surface');
-    const borderColor = token('--border');
-    const gridColor = isDark ? 'rgba(232, 237, 248, 0.08)' : 'rgba(10, 18, 51, 0.07)';
-
-    Chart.defaults.color = textColor;
-    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
-
-    // ═══════ DONUT DIAGRAMMA ═══════
-    const donutCtx = document.getElementById('categoryDonut').getContext('2d');
-    new Chart(donutCtx, {
-        type: 'doughnut',
-        data: {
-            labels: labels,
-            datasets: [{
-                data: values,
-                backgroundColor: COLORS.bg,
-                borderColor: surfaceColor,
-                borderWidth: 3,
-                hoverOffset: 6,
-                borderRadius: 4,
-            }],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            cutout: '68%',
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: surfaceColor,
-                    titleColor: textColor,
-                    bodyColor: textColor,
-                    borderColor: borderColor,
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    padding: 10,
-                    callbacks: {
-                        label: function(ctx) {
-                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                            const pct = total ? Math.round(ctx.raw / total * 100) : 0;
-                            return ' ' + ctx.label + ': ' + ctx.raw + ' (' + pct + '%)';
-                        },
-                    },
-                },
-            },
-            animation: {
-                animateRotate: true,
-                duration: 900,
-                easing: 'easeOutQuart',
-            },
-        },
+    var btn = document.getElementById('nusxa');
+    var input = document.getElementById('fikr-havola');
+    var holat = document.getElementById('nusxa-holat');
+    function done(ok) { holat.textContent = ok ? 'Havola nusxalandi.' : 'Nusxa olinmadi. Havolani belgilab, o‘zingiz nusxalang.'; }
+    btn.addEventListener('click', function () {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(input.value).then(function () { done(true); }, function () { input.select(); done(false); });
+        } else { input.select(); done(document.execCommand && document.execCommand('copy')); }
     });
-
-    // ═══════ BAR DIAGRAMMA ═══════
-    const barCtx = document.getElementById('categoryBar').getContext('2d');
-    new Chart(barCtx, {
-        type: 'bar',
-        data: {
-            labels: labels.map(function(l) { return l.split(' ')[0]; }),
-            datasets: [{
-                data: values,
-                backgroundColor: COLORS.bg,
-                borderColor: COLORS.bg,
-                borderWidth: 0,
-                borderRadius: 6,
-                borderSkipped: false,
-                barPercentage: 0.65,
-            }],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            indexAxis: 'y',
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: surfaceColor,
-                    titleColor: textColor,
-                    bodyColor: textColor,
-                    borderColor: borderColor,
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    padding: 10,
-                },
-            },
-            scales: {
-                x: {
-                    beginAtZero: true,
-                    ticks: {
-                        stepSize: 1,
-                        precision: 0,
-                        font: { size: 11 },
-                    },
-                    grid: { color: gridColor, drawBorder: false },
-                    border: { display: false },
-                },
-                y: {
-                    ticks: { font: { size: 11, weight: '500' } },
-                    grid: { display: false },
-                    border: { display: false },
-                },
-            },
-            animation: {
-                duration: 800,
-                easing: 'easeOutQuart',
-            },
-        },
-    });
+    input.addEventListener('focus', function () { input.select(); });
 })();
 </script>
-{% endif %}
 {% endblock %}

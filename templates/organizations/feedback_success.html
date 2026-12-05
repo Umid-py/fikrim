@@ -1,50 +1,67 @@
 {% extends 'base.html' %}
 
-{% block title %}Rahmat! - Fikrim{% endblock %}
+{% block title %}{% if cancelled %}Bekor qilindi{% else %}Rahmat{% endif %} - Fikrim{% endblock %}
+{% block body_class %}customer{% endblock %}
+
+{% block extra_head %}
+<style>
+    .done-band { height: calc(var(--cell) * 3); }
+    .done-band .sun { transform: translate(50vw, 110px); }
+    .done {
+        position: relative; z-index: 3; margin-top: calc(var(--cell) * -1);
+        background: var(--slab); border-radius: var(--r-2xl); box-shadow: var(--shadow-2);
+        padding: var(--s-500) var(--s-300); text-align: center;
+    }
+    .done__mark {
+        width: 64px; height: 64px; margin: 0 auto var(--s-300);
+        display: grid; place-items: center; border-radius: var(--r-lg);
+        background: var(--shade); color: var(--sun);
+        animation: settle 700ms var(--ease) both;
+    }
+    .done__mark--undo { background: var(--concrete-2); color: var(--danger); }
+    .done p { margin-top: var(--s-100); color: var(--ink-2); }
+    .done__actions { display: grid; gap: var(--s-75); margin-top: var(--s-400); }
+    .done__actions form { margin: 0; }
+    @keyframes settle { from { opacity: 0; transform: translateY(-12px) scale(0.9); } to { opacity: 1; transform: none; } }
+</style>
+{% endblock %}
 
 {# QR skaner qilgan mijoz uchun kirish/ro'yxatdan o'tish tugmalari ko'rinmaydi #}
-{% block auth_nav %}{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
-<div class="narrow" style="margin-top: 3rem;">
-    <div class="card empty">
+<div class="done-band panjara" aria-hidden="true">
+    <div class="panjara__light"><div class="sun"></div></div>
+    <div class="panjara__depth"></div>
+    <div class="panjara__wall"></div>
+</div>
+
+<div class="wrap wrap-sm" style="padding-bottom: var(--s-700);">
+    <div class="done">
         {% if cancelled %}
-            <div style="width: 56px; height: 56px; margin: 0 auto 1.25rem; border-radius: 50%;
-                        background: var(--danger-soft); color: var(--danger);
-                        display: grid; place-items: center; font-size: 1.5rem;">&#8617;</div>
-            <h2 class="mb-1">Fikr yuborish bekor qilindi</h2>
-            <p class="text-muted text-sm mb-3">
-                Yuborilgan fikringiz o'chirildi va tashkilotga yetkazilmadi.
-            </p>
+            <div class="done__mark done__mark--undo"><svg class="ic ic-xl" aria-hidden="true"><use href="#i-arrow-u-up-left"/></svg></div>
+            <h1 class="heading-5">Fikr yuborish bekor qilindi</h1>
+            <p class="body-3">Yuborilgan fikringiz o'chirildi va tashkilotga yetkazilmadi.</p>
         {% else %}
-            <div style="width: 56px; height: 56px; margin: 0 auto 1.25rem; border-radius: 50%;
-                        background: var(--success-soft); color: var(--success);
-                        display: grid; place-items: center; font-size: 1.6rem;">&#10004;</div>
-            <h2 class="mb-1">Katta rahmat!</h2>
-            <p class="text-muted text-sm mb-3">
-                Fikringiz muvaffaqiyatli yuborildi. Bu tashkilotga xizmatlarini
-                yaxshilashga yordam beradi.
-            </p>
+            <div class="done__mark"><svg class="ic ic-xl" aria-hidden="true"><use href="#i-check-circle"/></svg></div>
+            <h1 class="heading-5">Rahmat, fikringiz yetib bordi</h1>
+            <p class="body-3">Uni faqat tashkilot rahbari o'qiydi va kim yozganini bilmaydi. Bu joy siz tufayli yaxshiroq bo'ladi.</p>
         {% endif %}
 
-        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+        <div class="done__actions">
             {% if org_id %}
-                <a href="{% url 'submit_feedback' org_id %}" class="btn btn-block">
-                    Yana fikr bildirish
-                </a>
+                <a href="{% url 'submit_feedback' org_id %}" class="btn btn-lg btn-block">Yana fikr bildirish</a>
             {% endif %}
 
             {% if can_cancel %}
-                <form method="post" action="{% url 'cancel_feedback' %}" style="margin: 0;">
+                <form method="post" action="{% url 'cancel_feedback' %}">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-block">
-                        Fikrni yuborishni bekor qilish
-                    </button>
+                    <button type="submit" class="btn btn-danger btn-block">Fikrni yuborishni bekor qilish</button>
                 </form>
             {% endif %}
-
-            <a href="javascript:window.close();" class="btn btn-outline btn-block">Oynani yopish</a>
         </div>
+        <p class="caption-5 faint" style="margin-top: var(--s-300);">Endi bu oynani yopishingiz mumkin.</p>
     </div>
 </div>
 {% endblock %}

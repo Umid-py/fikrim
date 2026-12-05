@@ -2,29 +2,54 @@
 
 {% block title %}Ro'yxatdan o'tish - Fikrim{% endblock %}
 
+{% block extra_head %}
+<style>
+    .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 72px); }
+    .auth__wall { min-height: 480px; }
+    .auth__quote {
+        position: absolute; z-index: 3; left: var(--cell); top: calc(var(--cell) * 5);
+        width: calc(var(--cell) * 5); height: calc(var(--cell) * 3);
+        padding: var(--s-300); background: var(--concrete-2);
+        display: flex; flex-direction: column; justify-content: center;
+    }
+    .auth__form { display: flex; align-items: center; justify-content: center; padding: var(--s-600) var(--s-300); }
+    .auth__box { width: 100%; max-width: 400px; }
+    .auth__box h1 + p { margin-top: var(--s-75); color: var(--ink-2); }
+    .auth__box form { margin-top: var(--s-400); }
+    .auth__alt { margin-top: var(--s-300); text-align: center; color: var(--ink-2); }
+    @media (max-width: 860px) {
+        .auth { grid-template-columns: 1fr; min-height: 0; }
+        .auth__wall { min-height: calc(var(--cell) * 2); }
+        .auth__quote { display: none; }
+        .auth__form { padding: var(--s-400) var(--s-200) var(--s-700); }
+    }
+</style>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
 {% block content %}
-<div class="narrow" style="margin-top: 2rem;">
-    <div class="card">
-        <h2 class="mb-1">Ro'yxatdan o'tish</h2>
-        <p class="text-muted text-sm mb-3">Bir daqiqada hisob oching va QR kod oling.</p>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.non_field_errors }}
-            {% for field in form %}
-                <div class="form-group">
-                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    {{ field }}
-                    {% if field.help_text %}
-                        <div class="helptext">{{ field.help_text }}</div>
-                    {% endif %}
-                    {{ field.errors }}
-                </div>
-            {% endfor %}
-            <button type="submit" class="btn btn-block">Ro'yxatdan o'tish</button>
-        </form>
-        <p class="text-center text-sm text-muted mt-3 mb-0">
-            Hisobingiz bormi? <a href="{% url 'login' %}">Tizimga kirish</a>
-        </p>
+<div class="auth">
+    {% include 'partials/auth_shell.html' %}
+    <div class="auth__form">
+        <div class="auth__box">
+            <h1 class="heading-4">Bepul hisob oching</h1>
+            <p class="body-3">Hozircha bepul, to'lov ma'lumoti so'ralmaydi. Hisob ochgach, birinchi tashkilotingizni qo'shasiz.</p>
+            <form method="post">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                {% for field in form %}
+                    <div class="field">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="helptext">{{ field.help_text|safe }}</div>{% endif %}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-lg btn-block">Hisob ochish</button>
+            </form>
+            <p class="auth__alt body-6">Hisobingiz bormi? <a href="{% url 'login' %}">Kirish</a></p>
+        </div>
     </div>
 </div>
 {% endblock %}

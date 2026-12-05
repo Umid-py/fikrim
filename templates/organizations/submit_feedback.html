@@ -1,41 +1,98 @@
 {% extends 'base.html' %}
 
 {% block title %}Fikr bildirish - {{ org.name }}{% endblock %}
+{% block meta_description %}{{ org.name }} uchun anonim fikr bildiring.{% endblock %}
+{% block body_class %}customer{% endblock %}
+
+{% block extra_head %}
+<style>
+    .cband { height: calc(var(--cell) * 3); }
+    .cband .sun { transform: translate(72vw, 70px); }
+    .ccard {
+        position: relative; z-index: 3; margin-top: calc(var(--cell) * -1);
+        background: var(--slab); border-radius: var(--r-2xl); box-shadow: var(--shadow-2);
+        padding: var(--s-400) var(--s-300);
+    }
+    .ccard__org { text-align: center; }
+    .ccard__org h1 { margin-top: var(--s-100); }
+    .ccard__org p { margin-top: var(--s-50); color: var(--ink-2); }
+    .anon {
+        display: flex; gap: var(--s-100); align-items: flex-start;
+        margin: var(--s-300) 0; padding: var(--s-200);
+        background: var(--shade); color: var(--on-shade-2); border-radius: var(--r-lg);
+    }
+    .anon .ic { color: var(--sun); margin-top: 2px; }
+    .anon strong { color: var(--on-shade); font-weight: 600; }
+    .upload-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-75); }
+    .upload-buttons .btn { padding: var(--s-100); }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--s-75); margin-top: var(--s-100); }
+    .preview-grid:empty { display: none; }
+    .preview-item { position: relative; aspect-ratio: 1; border-radius: var(--r-md); overflow: hidden; background: var(--concrete-2); }
+    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-remove {
+        position: absolute; top: 4px; right: 4px; width: 28px; height: 28px;
+        display: grid; place-items: center; border: 0; border-radius: var(--r-sm);
+        background: rgba(19, 18, 9, 0.78); color: #fff; cursor: pointer;
+    }
+    .preview-remove:hover { background: var(--danger); }
+    .preview-size {
+        position: absolute; left: 4px; bottom: 4px; padding: 0 var(--s-50);
+        font-size: 12px; line-height: 16px; font-weight: 500;
+        background: rgba(19, 18, 9, 0.72); color: #fff; border-radius: var(--r-sm);
+    }
+    .send { margin-top: var(--s-100); }
+    .cfoot { text-align: center; padding: var(--s-400) 0 var(--s-500); color: var(--ink-3); }
+    .cfoot a { color: var(--ink-2); }
+    @media (max-width: 560px) {
+        .ccard { padding: var(--s-300) var(--s-200); border-radius: var(--r-xl); }
+    }
+</style>
+{% endblock %}
 
 {# QR skaner qilgan mijoz uchun kirish/ro'yxatdan o'tish tugmalari ko'rinmaydi #}
-{% block auth_nav %}{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
-<div class="medium">
-    <div class="card">
-        <div class="text-center mb-3">
-            <span class="chip chip-accent">{{ org.get_org_type_display }}</span>
-            <h2 class="mt-2 mb-1">{{ org.name }}</h2>
-            <p class="text-muted text-sm mb-0">Sizning fikringiz biz uchun muhim</p>
+<div class="cband panjara" aria-hidden="true">
+    <div class="panjara__light"><div class="sun"></div></div>
+    <div class="panjara__depth"></div>
+    <div class="panjara__wall"></div>
+</div>
+
+<div class="wrap wrap-sm">
+    <div class="ccard">
+        <div class="ccard__org">
+            <span class="chip">{{ org.get_org_type_display }}</span>
+            <h1 class="heading-5">{{ org.name }}</h1>
+            <p class="body-6">Fikringiz bu joyni yaxshiroq qiladi</p>
         </div>
 
-        <p class="note">
-            Fikringiz mutlaqo anonim yuboriladi. Hech qanday shaxsiy ma'lumotingiz
-            (ismingiz, telefon raqamingiz) saqlanmaydi.
-        </p>
+        <div class="anon">
+            <svg class="ic" aria-hidden="true"><use href="#i-lock-simple"/></svg>
+            <p class="body-6"><strong>Fikringiz anonim.</strong> Ismingiz, telefon raqamingiz va joylashuvingiz saqlanmaydi. Kim yozganini hech kim bilmaydi.</p>
+        </div>
 
-        <form method="post" enctype="multipart/form-data" class="mt-3" id="fikr-forma">
+        <form method="post" enctype="multipart/form-data" id="fikr-forma">
             {% csrf_token %}
 
-            <div class="form-group">
+            <div class="field">
+                <label for="{{ form.text.id_for_label }}">Fikringiz</label>
                 {{ form.text }}
                 {{ form.text.errors }}
             </div>
 
-            <div class="form-group">
-                <label class="mb-1">Rasm biriktirish (ixtiyoriy)</label>
+            <div class="field">
+                <span class="label">Rasm <span class="faint" style="font-weight: 400;">(ixtiyoriy)</span></span>
 
                 <div class="upload-buttons">
-                    <button type="button" class="btn btn-outline btn-sm" id="tugma-kamera">
+                    <button type="button" class="btn btn-quiet" id="tugma-kamera">
+                        <svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>
                         Kamera
                     </button>
-                    <button type="button" class="btn btn-outline btn-sm" id="tugma-galereya">
-                        Galereyadan tanlash
+                    <button type="button" class="btn btn-quiet" id="tugma-galereya">
+                        <svg class="ic" aria-hidden="true"><use href="#i-images"/></svg>
+                        Galereya
                     </button>
                 </div>
 
@@ -55,18 +112,22 @@
                     <ul class="errorlist"><li>{{ rasm_xatosi }}</li></ul>
                 {% endif %}
 
-                <p class="helptext" id="rasm-holati"></p>
+                <p class="helptext" id="rasm-holati" aria-live="polite"></p>
                 <p class="helptext">
                     Rasmdagi joylashuv va telefon ma'lumotlari avtomatik o'chiriladi.
                     Rasmga boshqa odamlarning yuzi yoki shaxsiy hujjatlar tushmasligiga e'tibor bering.
                 </p>
             </div>
 
-            <button type="submit" class="btn btn-block" style="padding: 0.8rem;" id="tugma-yuborish">
+            <button type="submit" class="btn btn-lg btn-block send" id="tugma-yuborish">
+                <svg class="ic" aria-hidden="true"><use href="#i-paper-plane-tilt"/></svg>
                 Yuborish
             </button>
         </form>
     </div>
+    <p class="cfoot caption-5">
+        Fikrim orqali · <a href="{% url 'privacy' %}">Maxfiylik</a>
+    </p>
 </div>
 
 <script>
@@ -191,7 +252,7 @@
             ochir.type = 'button';
             ochir.className = 'preview-remove';
             ochir.setAttribute('aria-label', 'Rasmni olib tashlash');
-            ochir.textContent = '×';
+            ochir.innerHTML = '<svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg>';
             ochir.addEventListener('click', function () {
                 tanlangan.splice(indeks, 1);
                 chiz();

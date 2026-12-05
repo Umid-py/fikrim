@@ -260,3 +260,39 @@ class TibbiyToAsosiyMigrationTests(TransactionTestCase):
             Feedback.objects.get(pk=tibbiy.pk).category_label,
             "Tibbiy xizmat va dori-darmon",
         )
+
+
+class PublicPagesTests(TestCase):
+    def test_landing_for_guests(self):
+        resp = self.client.get(reverse("home"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Bepul boshlash")
+        self.assertContains(resp, "Hozircha bepul")
+        self.assertContains(resp, reverse("register"))
+
+    def test_home_redirects_signed_in_owner_to_dashboard(self):
+        user = User.objects.create_user(username="egasi2", password="Password123!")
+        self.client.force_login(user)
+        self.assertRedirects(self.client.get(reverse("home")), reverse("dashboard"))
+
+    def test_dashboard_requires_login(self):
+        resp = self.client.get(reverse("dashboard"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn(reverse("login"), resp["Location"])
+
+    def test_privacy_page(self):
+        resp = self.client.get(reverse("privacy"))
+        self.assertContains(resp, "IP manzil saqlanmaydi")
+
+    def test_login_and_register_are_in_uzbek(self):
+        self.assertContains(self.client.get(reverse("login")), "Foydalanuvchi nomi")
+        self.assertContains(self.client.get(reverse("register")), "Parolni tasdiqlang")
+
+    def test_dashboard_lists_orgs_with_category_bar(self):
+        user = User.objects.create_user(username="egasi3", password="Password123!")
+        org = Organization.objects.create(user=user, name="Rayhon", org_type="kafe", address="Toshkent")
+        Feedback.objects.create(organization=org, text="Osh sovuq", category="asosiy")
+        self.client.force_login(user)
+        resp = self.client.get(reverse("dashboard"))
+        self.assertContains(resp, "Rayhon")
+        self.assertContains(resp, 'class="cat-asosiy"')

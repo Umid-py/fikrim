@@ -16,12 +16,16 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.contrib.auth.views import LoginView
+from organizations.forms import UzLoginForm
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('organizations.urls')),
+    # Login formasi o'zbekcha yozuvlar bilan; qolgan auth sahifalari standart
+    path('accounts/login/', LoginView.as_view(authentication_form=UzLoginForm), name='login'),
     path('accounts/', include('django.contrib.auth.urls')),
 ]
 

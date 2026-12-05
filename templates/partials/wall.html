@@ -1,0 +1,24 @@
+{% comment %}
+    "Fikrlar devori": har bir fikr bitta blok, har toifa bitta qator.
+    Kontekst: categories (key, label, count, percent, blocks), total_count,
+    block_value; org berilsa qator shu toifa filtriga havola bo'ladi.
+{% endcomment %}
+<div class="wall">
+    {% for cat in categories %}
+        {% if org %}
+        <a class="wall__row cat-{{ cat.key }}{% if selected_category == cat.key %} is-active{% endif %}" data-cat="{{ cat.key }}"
+           href="{% url 'org_detail' org.id %}?category={{ cat.key }}#fikrlar">
+        {% else %}
+        <div class="wall__row cat-{{ cat.key }}" data-cat="{{ cat.key }}">
+        {% endif %}
+            <span class="wall__label body-5">{{ cat.label }}</span>
+            <span class="wall__blocks" aria-hidden="true">{% for b in cat.blocks %}<i></i>{% endfor %}</span>
+            <span class="wall__count body-4">{{ cat.count }}</span>
+            <span class="wall__pct caption-5">{{ cat.percent }}%</span>
+        {% if org %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+    <div class="wall__foot caption-5">
+        <span>Jami: <b class="wall__total num">{{ total_count }}</b> ta fikr</span>
+        {% if block_value and block_value > 1 %}<span>1 blok = {{ block_value }} ta fikr</span>{% else %}<span>1 blok = 1 ta fikr</span>{% endif %}
+    </div>
+</div>

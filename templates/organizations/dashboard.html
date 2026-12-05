@@ -1,34 +1,105 @@
 {% extends 'base.html' %}
 
-{% block content %}
-<div class="page-head">
-    <div>
-        <h2>Sizning tashkilotlaringiz</h2>
-        <p class="text-muted text-sm mb-0">QR kod orqali mijozlardan anonim fikr yig'ing</p>
-    </div>
-    <a href="{% url 'add_organization' %}" class="btn">Tashkilot qo'shish</a>
-</div>
+{% block title %}Tashkilotlarim - Fikrim{% endblock %}
 
-{% if organizations %}
-    <div class="grid-cards">
-        {% for org in organizations %}
-            <div class="card card-hover mb-0">
-                <span class="chip chip-accent">{{ org.get_org_type_display }}</span>
-                <h3 class="mt-2 mb-1">{{ org.name }}</h3>
-                <p class="text-muted text-sm mb-3">{{ org.feedbacks.count }} ta fikr</p>
-                <div class="row">
-                    <a href="{% url 'org_detail' org.id %}" class="btn btn-sm">Ko'rish</a>
-                    <a href="{% url 'edit_organization' org.id %}" class="btn btn-outline btn-sm">Tahrirlash</a>
-                    <a href="{% url 'delete_organization' org.id %}" class="btn btn-danger btn-sm">O'chirish</a>
-                </div>
+{% block extra_head %}
+<style>
+    .orgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s-300); }
+    .otile { position: relative; display: flex; flex-direction: column; gap: var(--s-200); transition: transform 500ms var(--ease), box-shadow 500ms var(--ease); }
+    .otile:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+    .otile__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-100); }
+    .otile__link { color: var(--ink); text-decoration: none; }
+    .otile__link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .otile__link:hover { color: var(--ink); }
+    .otile__actions { position: relative; z-index: 1; display: flex; gap: var(--s-50); }
+    .otile__addr { color: var(--ink-3); margin-top: var(--s-50); }
+    .otile__bar { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--concrete-2); gap: 2px; }
+    .otile__bar span { background: var(--cat); }
+    .otile__foot { display: flex; justify-content: space-between; align-items: center; color: var(--ink-2); margin-top: auto; }
+    .otile__foot .ic { transition: transform 300ms var(--ease); }
+    .otile:hover .otile__foot .ic { transform: translateX(3px); }
+
+    .empty-wall {
+        display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: var(--r-xl);
+        background: var(--slab); box-shadow: var(--shadow-1);
+    }
+    .empty-wall .panjara { min-height: 320px; }
+    .empty-wall__text { padding: var(--s-600); display: flex; flex-direction: column; justify-content: center; gap: var(--s-200); align-items: flex-start; }
+    @media (max-width: 760px) {
+        .empty-wall { grid-template-columns: 1fr; }
+        .empty-wall .panjara { min-height: 168px; }
+        .empty-wall__text { padding: var(--s-400) var(--s-300); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="wrap">
+        <div class="page-head">
+            <div class="page-head__text">
+                <h1 class="heading-4">Tashkilotlaringiz</h1>
+                <p class="body-3 muted">Har bir tashkilotning o'z QR kodi va fikrlar devori bor.</p>
             </div>
-        {% endfor %}
+            {% if organizations %}
+            <a href="{% url 'add_organization' %}" class="btn">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>
+                Tashkilot qo'shish
+            </a>
+            {% endif %}
+        </div>
+
+        {% if organizations %}
+        <div class="orgs">
+            {% for org in organizations %}
+            <article class="slab otile">
+                <div class="otile__top">
+                    <span class="chip">{{ org.get_org_type_display }}</span>
+                    <div class="otile__actions">
+                        <a href="{% url 'organization_qr' org.id %}?download=1" class="icon-btn" aria-label="{{ org.name }}: QR kodni yuklab olish" title="QR yuklab olish">
+                            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-qr-code"/></svg>
+                        </a>
+                        <a href="{% url 'edit_organization' org.id %}" class="icon-btn" aria-label="{{ org.name }}: tahrirlash" title="Tahrirlash">
+                            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-pencil-simple"/></svg>
+                        </a>
+                        <a href="{% url 'delete_organization' org.id %}" class="icon-btn icon-btn--danger" aria-label="{{ org.name }}: o'chirish" title="O'chirish">
+                            <svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash"/></svg>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h2 class="heading-6"><a href="{% url 'org_detail' org.id %}" class="otile__link">{{ org.name }}</a></h2>
+                    <p class="otile__addr caption-2">{{ org.address|truncatechars:70 }}</p>
+                </div>
+                {% if org.total %}
+                <div class="otile__bar" role="img" aria-label="Toifalar bo'yicha taqsimot">
+                    {% for seg in org.segments %}<span class="cat-{{ seg.key }}" style="width: {{ seg.percent|floatformat:'1u' }}%" title="{{ seg.label }}: {{ seg.count }}"></span>{% endfor %}
+                </div>
+                {% endif %}
+                <div class="otile__foot body-5">
+                    <span>{% if org.total %}<b class="num">{{ org.total }}</b> ta fikr{% else %}Hali fikr yo'q{% endif %}</span>
+                    <svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-wall">
+            <div class="panjara" aria-hidden="true">
+                <div class="panjara__light"><div class="sun" style="transform: translate(180px, 120px);"></div></div>
+                <div class="panjara__depth"></div>
+                <div class="panjara__wall"></div>
+            </div>
+            <div class="empty-wall__text">
+                <h2 class="heading-5">Birinchi tashkilotingizni qo'shing</h2>
+                <p class="body-3 muted">Nomi, turi va manzilini kiriting. Saqlashingiz bilan QR kod tayyor bo'ladi: uni chop etib, mijozlar ko'radigan joyga qo'ying.</p>
+                <a href="{% url 'add_organization' %}" class="btn">
+                    <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>
+                    Tashkilot qo'shish
+                </a>
+            </div>
+        </div>
+        {% endif %}
     </div>
-{% else %}
-    <div class="card empty">
-        <h3 class="mb-1">Hali tashkilot qo'shilmagan</h3>
-        <p class="text-muted text-sm mb-3">Birinchi tashkilotingizni qo'shing va unga QR kod oling.</p>
-        <a href="{% url 'add_organization' %}" class="btn">Tashkilot qo'shish</a>
-    </div>
-{% endif %}
+</div>
 {% endblock %}

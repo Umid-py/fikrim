@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Sahifa topilmadi - Fikrim{% endblock %}
+
+{% block content %}
+<section class="panjara" style="min-height: calc(var(--cell) * 7);" aria-labelledby="nf-title">
+    <div class="panjara__light" aria-hidden="true"><div class="sun" style="transform: translate(70vw, 160px);"></div></div>
+    <div class="panjara__depth" aria-hidden="true"></div>
+    <div class="panjara__wall" aria-hidden="true"></div>
+    <div style="position: relative; z-index: 3; margin: var(--cell) auto; max-width: calc(var(--cell) * 7); background: var(--concrete-2); padding: var(--s-500) var(--s-400); text-align: center;">
+        <p class="num" style="font-family: var(--mono); font-size: 48px; line-height: 48px; font-weight: 600; color: var(--tile);">404</p>
+        <h1 class="heading-4" id="nf-title" style="margin-top: var(--s-200);">Bu sahifa topilmadi</h1>
+        <p class="body-3 muted" style="margin-top: var(--s-100);">Havola eskirgan yoki noto'g'ri yozilgan bo'lishi mumkin. QR kodni qayta skanerlab ko'ring.</p>
+        <a href="/" class="btn" style="margin-top: var(--s-400);">Bosh sahifaga qaytish</a>
+    </div>
+</section>
+{% endblock %}
