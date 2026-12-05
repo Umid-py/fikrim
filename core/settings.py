@@ -250,11 +250,14 @@ LOGGING = {
 R2_ACCESS_KEY_ID = os.environ.get('R2_ACCESS_KEY_ID', '').strip()
 R2_SECRET_ACCESS_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '').strip()
 R2_BUCKET_NAME = os.environ.get('R2_BUCKET_NAME', '').strip()
-R2_ENDPOINT_URL = os.environ.get('R2_ENDPOINT_URL', '').strip().rstrip('/')
-if R2_ENDPOINT_URL and not R2_ENDPOINT_URL.startswith(('http://', 'https://')):
-    R2_ENDPOINT_URL = f"https://{R2_ENDPOINT_URL}"
-if R2_BUCKET_NAME and R2_ENDPOINT_URL.endswith(f"/{R2_BUCKET_NAME}"):
-    R2_ENDPOINT_URL = R2_ENDPOINT_URL[: -(len(R2_BUCKET_NAME) + 1)]
+_raw_endpoint = os.environ.get('R2_ENDPOINT_URL', '').strip()
+if _raw_endpoint and not _raw_endpoint.startswith(('http://', 'https://')):
+    _raw_endpoint = f"https://{_raw_endpoint}"
+if _raw_endpoint:
+    _ep = urlparse(_raw_endpoint)
+    R2_ENDPOINT_URL = f"{_ep.scheme}://{_ep.netloc}" if _ep.netloc else _raw_endpoint.rstrip('/')
+else:
+    R2_ENDPOINT_URL = ''
 
 # Bucket'ning ommaviy manzili. django-storages faqat host nomini kutadi,
 # Cloudflare panelidan nusxa olinganda esa manzil "https://" bilan keladi.
@@ -301,8 +304,12 @@ if _R2_SOZLANGAN:
                 'default_acl': None,
                 # Imzosiz, muddatsiz URL — rasm <img> tegida ochilishi kerak.
                 'querystring_auth': False,
-                # Bir xil nomli fayl ustiga yozilmasin.
-                'file_overwrite': False,
+                # Har bir rasm nomi images.py da tasodifiy uuid4().hex bilan
+                # yaratiladi. file_overwrite=False bo'lsa django-storages avval
+                # HeadObject bilan fayl bor-yo'qligini tekshiradi; bucketga
+                # cheklangan R2 tokenlari esa mavjud bo'lmagan kalitga
+                # HeadObject da 403 Forbidden qaytarishi mumkin.
+                'file_overwrite': True,
                 'custom_domain': R2_PUBLIC_DOMAIN or None,
             },
         },
