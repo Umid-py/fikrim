@@ -59,7 +59,7 @@ ALLOWED_HOSTS = _split_csv_env('ALLOWED_HOSTS', '*')
 
 CSRF_TRUSTED_ORIGINS = _split_csv_env(
     'CSRF_TRUSTED_ORIGINS',
-    'https://*.vercel.app,https://*.rlwy.net',
+    'https://fikrimuz.uz,https://www.fikrimuz.uz,https://*.vercel.app,https://*.rlwy.net',
 )
 
 # Application definition
