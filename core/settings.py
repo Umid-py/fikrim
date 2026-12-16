@@ -71,6 +71,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Kirish va ro'yxatdan o'tish: email + parol (tasdiqlash kodi bilan) va Google
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
     'organizations',
 ]
 
@@ -86,6 +91,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -100,6 +106,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'organizations.context_processors.founder',
             ],
         },
     },
@@ -139,18 +146,19 @@ else:
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
+# Xabarlari o'zbekcha (organizations/password_validation.py)
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        'NAME': 'organizations.password_validation.UserAttributeSimilarityValidator',
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'NAME': 'organizations.password_validation.MinimumLengthValidator',
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        'NAME': 'organizations.password_validation.CommonPasswordValidator',
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        'NAME': 'organizations.password_validation.NumericPasswordValidator',
     },
 ]
 
@@ -189,17 +197,98 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+LOGIN_URL = 'account_login'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# ── Kirish va ro'yxatdan o'tish (django-allauth) ─────────────────────────
+# Parol ham, username ham yo'q. Ikki yo'l bor:
+#   1) Google — tugmani bosadi, Google emailni o'zi tasdiqlaydi;
+#   2) Email — ro'yxatdan o'tganda ham, har safar kirganda ham emailga
+#      bir martalik kod yuboriladi (parolsiz kirish).
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*']
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
+# Kirish kodi: emailga keladi, 10 daqiqa amal qiladi, 5 ta urinish,
+# kelmasa yana 2 marta qayta so'rash mumkin.
+ACCOUNT_LOGIN_BY_CODE_ENABLED = True
+ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 10 * 60
+ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS = 5
+ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND = True
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_TIMEOUT = 10 * 60
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
+ACCOUNT_LOGOUT_ON_GET = False
+ACCOUNT_SESSION_REMEMBER = True
+ACCOUNT_EMAIL_SUBJECT_PREFIX = 'Fikrim: '
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http' if DEBUG else 'https'
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+# Google: Client ID va Secret Google Cloud Console'dan olinadi (Vercel env).
+# Google emailni o'zi tasdiqlaydi, shuning uchun shu email bilan ochilgan
+# hisob bo'lsa, Google orqali kirish o'sha hisobga ulanadi.
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APPS': [
+            {'client_id': GOOGLE_CLIENT_ID, 'secret': GOOGLE_CLIENT_SECRET, 'key': ''},
+        ] if GOOGLE_CLIENT_ID else [],
+        'SCOPE': ['profile', 'email'],
+        'AUTH_PARAMS': {'access_type': 'online', 'prompt': 'select_account'},
+        'EMAIL_AUTHENTICATION': True,
     },
 }
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_LOGIN_ON_GET = False
+
+# Founder paneli (/founder/) shu emaillarga ochiladi, faqat email
+# TASDIQLANGAN bo'lsa (kod yoki Google orqali). Vergul bilan bir nechta.
+FOUNDER_EMAILS = [e.lower() for e in _split_csv_env('FOUNDER_EMAILS', '')]
+
+# Vercel so'rovni HTTPS'da qabul qilib, ichkariga HTTP bilan uzatadi.
+# Google qaytish manzili (redirect URI) https bo'lishi uchun kerak.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Email
+# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+#
+# Gmail: EMAIL_HOST_USER — Gmail manzilingiz, EMAIL_HOST_PASSWORD — Google
+# hisobida yaratilgan 16 belgili "App password" (oddiy parol emas).
+# Ikkalasi berilmasa, xatlar faqat konsolga (Vercel loglariga) yoziladi.
+_SMTP_USER = os.environ.get('EMAIL_HOST_USER', '')
+_SMTP_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '')
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL', f"Fikrim <{_SMTP_USER}>" if _SMTP_USER else 'Fikrim <noreply@fikrim.uz>'
+)
+if _SMTP_USER and _SMTP_PASSWORD:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': os.environ.get('EMAIL_HOST', 'smtp.gmail.com'),
+                'port': int(os.environ.get('EMAIL_PORT', '587')),
+                'username': _SMTP_USER,
+                'password': _SMTP_PASSWORD,
+                'use_tls': True,
+                'timeout': 15,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
 
 _vercel_host = os.environ.get('VERCEL_PROJECT_PRODUCTION_URL') or os.environ.get('VERCEL_URL')
 SITE_URL = os.environ.get('SITE_URL') or (

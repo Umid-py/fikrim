@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import founder, views
 
 urlpatterns = [
@@ -6,7 +7,8 @@ urlpatterns = [
     path('kabinet/', views.dashboard, name='dashboard'),
     path('maxfiylik/', views.privacy, name='privacy'),
     path('founder/', founder.dashboard, name='founder_dashboard'),
-    path('register/', views.register, name='register'),
+    # Eski havola: endi ro'yxatdan o'tish allauth sahifasida
+    path('register/', RedirectView.as_view(pattern_name='account_signup', permanent=False)),
     path('add/', views.add_organization, name='add_organization'),
     path('org/<uuid:org_id>/', views.organization_detail, name='org_detail'),
     path('org/<uuid:org_id>/tavsiya/', views.generate_recommendation, name='generate_recommendation'),

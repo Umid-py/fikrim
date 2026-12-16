@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Fikrim'da ro'yxatdan o'tish uchun emailingizni tasdiqlang. Quyidagi kodni ochiq turgan sahifaga kiriting:
+
+{{ code }}
+
+Kod 10 daqiqa amal qiladi. Agar siz ro'yxatdan o'tmagan bo'lsangiz, bu xatga e'tibor bermang.{% endautoescape %}{% endblock content %}

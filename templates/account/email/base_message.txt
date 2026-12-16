@@ -1,0 +1,6 @@
+{% autoescape off %}Assalomu alaykum!
+
+{% block content %}{% endblock content %}
+
+Fikrim jamoasi
+{% endautoescape %}

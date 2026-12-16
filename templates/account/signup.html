@@ -1,0 +1,26 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n allauth account socialaccount %}
+{% block head_title %}Ro'yxatdan o'tish{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">Bepul hisob oching</h1>
+    <p class="body-3 auth__lead">Tashkilot qo'shish uchun hisob kerak. Google orqali yoki email bilan ro'yxatdan o'ting: parol o'ylab topish shart emas.</p>
+
+    {% get_providers as socialaccount_providers %}
+    {% if socialaccount_providers %}
+        <div style="margin-top: var(--s-300);">{% include "socialaccount/snippets/provider_list.html" with process="login" %}</div>
+        <p class="auth__or caption-4">yoki email bilan</p>
+    {% endif %}
+
+    {% url 'account_signup' as action_url %}
+    <form method="post" action="{{ action_url }}">
+        {% csrf_token %}
+        {% element fields form=form %}{% endelement %}
+        {{ redirect_field }}
+        <div class="auth__actions">
+            <button type="submit" class="btn btn-lg btn-block">Ro'yxatdan o'tish</button>
+        </div>
+        <p class="helptext" style="text-align: center;">Emailingizga tasdiqlash kodi keladi. Keyin har safar kirganingizda ham shu emailga yangi kod yuboriladi.</p>
+    </form>
+    <p class="auth__alt body-6">Hisobingiz bormi? <a href="{{ login_url }}">Kirish</a></p>
+    <p class="helptext" style="text-align: center;">Hozircha bepul, to'lov ma'lumoti so'ralmaydi.</p>
+{% endblock content %}

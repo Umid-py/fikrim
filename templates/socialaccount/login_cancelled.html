@@ -1,0 +1,7 @@
+{% extends "socialaccount/base_entrance.html" %}
+{% block head_title %}Kirish bekor qilindi{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">Kirish bekor qilindi</h1>
+    <p class="body-3 auth__lead">Google orqali kirishni to'xtatdingiz. Xohlasangiz, qayta urinib ko'ring.</p>
+    <div class="auth__actions"><a href="{% url 'account_login' %}" class="btn btn-lg btn-block">Kirish sahifasiga qaytish</a></div>
+{% endblock content %}

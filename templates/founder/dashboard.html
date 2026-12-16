@@ -132,7 +132,7 @@
                             {% for o in top_orgs %}
                                 <tr>
                                     <td class="body-5">{{ o.name }}</td>
-                                    <td class="owner">{{ o.user.username }}</td>
+                                    <td class="owner">{{ o.user.email|default:o.user.username }}</td>
                                     <td class="nowrap">{{ o.get_org_type_display }}</td>
                                     <td class="r body-4">{{ o.fb }}</td>
                                     <td class="r nowrap">{{ o.last|date:"d.m.Y" }}</td>
@@ -154,11 +154,11 @@
                     {% if recent_users %}
                     <div class="table-wrap">
                         <table class="dtable">
-                            <thead><tr><th>Foydalanuvchi</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th class="r">Tashkilot</th><th class="r">Fikr</th></tr></thead>
+                            <thead><tr><th>Email</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th class="r">Tashkilot</th><th class="r">Fikr</th></tr></thead>
                             <tbody>
                             {% for u in recent_users %}
                                 <tr>
-                                    <td class="body-5">{{ u.username }}{% if u.is_superuser %} <span class="chip chip-sun">founder</span>{% endif %}</td>
+                                    <td class="body-5">{{ u.email|default:u.username }}{% if u.founder_flag %} <span class="chip chip-sun">founder</span>{% endif %}</td>
                                     <td class="nowrap">{{ u.date_joined|date:"d.m.Y, H:i" }}</td>
                                     <td class="nowrap faint">{% if u.last_login %}{{ u.last_login|date:"d.m.Y, H:i" }}{% else %}Kirmagan{% endif %}</td>
                                     <td class="r">{{ u.org_n }}</td>

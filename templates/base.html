@@ -311,6 +311,12 @@
         .notice--danger { background: var(--danger-soft); color: #5E1712; }
         .notice--danger .ic { color: var(--danger); }
 
+        /* ---- Tizim xabarlari (sahifa tepasida) -------------------------- */
+        .flash { display: grid; gap: var(--s-75); margin: var(--s-300) auto 0; }
+        .flash .notice { box-shadow: var(--shadow-1); }
+        .notice--success { background: var(--success-soft); color: #14422F; }
+        .notice--success .ic { color: var(--success); }
+
         /* ---- Panjara (imzo komponenti) -----------------------------------
            Qatlamlar: soya foni → yorug'lik (quyosh, fikr parchalari) →
            blok qalinligi → beton devor. Devor va qalinlik bitta niqob
@@ -469,7 +475,7 @@
                         <svg class="ic ic-sm" aria-hidden="true"><use href="#i-storefront"/></svg>
                         <span class="appbar__text">Tashkilotlar</span>
                     </a>
-                    {% if user.is_superuser %}
+                    {% if is_founder %}
                     <a href="{% url 'founder_dashboard' %}" class="appbar__link"
                        {% if request.resolver_match.url_name == 'founder_dashboard' %}aria-current="page"{% endif %}>
                         <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chart-bar"/></svg>
@@ -478,8 +484,8 @@
                     {% endif %}
                 </nav>
                 <div class="appbar__user">
-                    <span class="nav-user caption-2">{{ user.username }}</span>
-                    <form action="{% url 'logout' %}" method="post">
+                    <span class="nav-user caption-2">{{ user.email|default:user.username }}</span>
+                    <form action="{% url 'account_logout' %}" method="post">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-ghost btn-sm">
                             <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sign-out"/></svg>
@@ -499,8 +505,8 @@
                 {% endcomment %}
                 <nav class="row" aria-label="Hisob">
                     {% block auth_nav %}
-                        <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Kirish</a>
-                        <a href="{% url 'register' %}" class="btn btn-sm">Bepul boshlash</a>
+                        <a href="{% url 'account_login' %}" class="btn btn-ghost btn-sm">Kirish</a>
+                        <a href="{% url 'account_signup' %}" class="btn btn-sm">Bepul boshlash</a>
                     {% endblock %}
                 </nav>
             </div>
@@ -508,9 +514,12 @@
         {% endif %}
     {% endblock %}
 
+    {% block main %}
     <main id="main">
+        {% if messages %}{% include 'partials/messages.html' %}{% endif %}
         {% block content %}{% endblock %}
     </main>
+    {% endblock %}
 
     {% block footer %}
     <footer class="footer">

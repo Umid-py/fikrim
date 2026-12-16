@@ -1,6 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import login
 from django.http import HttpResponse
 from django.db.models import Case, Count, IntegerField, Value, When
 from django.contrib import messages
@@ -9,7 +8,7 @@ from urllib.parse import urlencode
 from django.views.decorators.http import require_POST
 from .models import Organization, Feedback, FeedbackImage, Recommendation
 from . import ai_advice, periods
-from .forms import OrganizationForm, FeedbackForm, UzRegisterForm
+from .forms import OrganizationForm, FeedbackForm
 from .utils import classify_feedback_async
 from .images import sanitize_image, validate_images, MAX_IMAGES, MAX_TOTAL_MB
 from django.urls import reverse
@@ -36,17 +35,6 @@ def home(request):
 def privacy(request):
     return render(request, 'pages/maxfiylik.html')
 
-
-def register(request):
-    if request.method == 'POST':
-        form = UzRegisterForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect('dashboard')
-    else:
-        form = UzRegisterForm()
-    return render(request, 'registration/register.html', {'form': form})
 
 @login_required
 def dashboard(request):

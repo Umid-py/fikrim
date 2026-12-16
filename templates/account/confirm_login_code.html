@@ -1,0 +1,5 @@
+{% extends "account/base_confirm_code.html" %}
+{% block head_title %}Kirish kodi{% endblock head_title %}
+{% block title %}Kirish kodini kiriting{% endblock %}
+{% block lead %}<b>{{ email }}</b> manziliga bir martalik kirish kodi yubordik. Kod 10 daqiqa amal qiladi.{% endblock %}
+{% block action_url %}{% url 'account_confirm_login_code' %}{% endblock %}

@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% comment %}
+    Barcha allauth sahifalari (kirish, ro'yxatdan o'tish, email kodi, parolni
+    tiklash, Google) shu maketda: chapda panjara, o'ngda forma.
+    allauth bloklari: head_title → sarlavha, content → forma, extra_body → skript.
+{% endcomment %}
+{% block title %}{% block head_title %}{% endblock head_title %} - Fikrim{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block main %}
+<style>
+    .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 72px); }
+    .auth__wall { min-height: 480px; }
+    .auth__quote {
+        position: absolute; z-index: 3; left: var(--cell); top: calc(var(--cell) * 5);
+        width: calc(var(--cell) * 5); height: calc(var(--cell) * 3);
+        padding: var(--s-300); background: var(--concrete-2);
+        display: flex; flex-direction: column; justify-content: center;
+    }
+    .auth__form { display: flex; align-items: center; justify-content: center; padding: var(--s-600) var(--s-300); }
+    .auth__box { width: 100%; max-width: 400px; }
+    .auth__box h1 + p, .auth__lead { margin-top: var(--s-75); color: var(--ink-2); }
+    .auth__box form { margin-top: var(--s-300); }
+    .auth__box form + form { margin-top: var(--s-200); }
+    .auth__actions { display: grid; gap: var(--s-75); margin-top: var(--s-300); }
+    .auth__btns { display: grid; gap: var(--s-75); }
+    .auth__p { margin-top: var(--s-200); color: var(--ink-2); }
+    .auth__h2 { margin-top: var(--s-400); }
+    .auth__hr { border: 0; border-top: 1px solid var(--line-strong); margin: var(--s-400) 0; }
+    .auth__or { display: flex; align-items: center; gap: var(--s-200); margin: var(--s-300) 0 0; color: var(--ink-3); }
+    .auth__or::before, .auth__or::after { content: ""; flex: 1; border-top: 1px solid var(--line-strong); }
+    .auth__alt { margin-top: var(--s-300); text-align: center; color: var(--ink-2); }
+    .auth__links { display: flex; justify-content: space-between; gap: var(--s-200); flex-wrap: wrap; margin-top: var(--s-200); }
+    .auth__code input { font-family: var(--mono); font-size: 24px; line-height: 32px; letter-spacing: 0.3em; text-align: center; text-transform: uppercase; }
+    .auth details { margin-top: var(--s-300); }
+    .auth summary { cursor: pointer; color: var(--tile); font-size: 14px; line-height: 20px; font-weight: 500; }
+    .btn-google { background: var(--field); color: var(--ink); border-color: var(--line-strong); }
+    .btn-google:hover { background: #fff; color: var(--ink); border-color: rgba(26, 25, 20, 0.4); }
+    .btn-google .g { font-weight: 700; font-size: 18px; line-height: 20px; }
+    .provider-form { margin: 0 !important; }
+    @media (max-width: 860px) {
+        .auth { grid-template-columns: 1fr; min-height: 0; }
+        .auth__wall { min-height: calc(var(--cell) * 2); }
+        .auth__quote { display: none; }
+        .auth__form { padding: var(--s-400) var(--s-200) var(--s-700); }
+    }
+</style>
+<main id="main" class="auth">
+    {% include 'partials/auth_shell.html' %}
+    <div class="auth__form">
+        <div class="auth__box">
+            {% if messages %}
+            <div class="flash" style="margin: 0 0 var(--s-300); padding: 0;">
+                {% for m in messages %}
+                <div class="notice {% if m.level_tag == 'error' %}notice--danger{% elif m.level_tag == 'success' %}notice--success{% endif %}">
+                    <svg class="ic" aria-hidden="true"><use href="#{% if m.level_tag == 'error' %}i-x{% else %}i-check-circle{% endif %}"/></svg>
+                    <p class="body-6">{{ m }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% block content %}{% endblock content %}
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}{% block extra_body %}{% endblock extra_body %}{% endblock %}

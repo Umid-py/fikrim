@@ -1,7 +1,12 @@
 """Founder paneli: butun platforma bo'yicha ko'rsatkichlar.
 
-Faqat superuser ko'radi. Boshqalarga sahifa umuman mavjud emasdek 404
-qaytariladi (borligini ham bildirmaymiz).
+Kim ko'radi: FOUNDER_EMAILS sozlamasidagi emaillardan biri TASDIQLANGAN
+holda biriktirilgan hisob (email kodi yoki Google orqali), yoki superuser.
+Boshqalarga sahifa umuman mavjud emasdek 404 qaytariladi.
+
+Tasdiqlash sharti muhim: aks holda istalgan odam founder emailini yozib
+ro'yxatdan o'tishga urinishi mumkin edi. Tasdiqlanmagan email hech narsa
+bermaydi.
 
 Bu panelda fikr MATNLARI va rasmlar ko'rsatilmaydi. Maxfiylik sahifasida
 "fikrni faqat tashkilot egasi ko'radi" deb va'da berilgan: founder faqat
@@ -19,10 +24,31 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
+from allauth.account.models import EmailAddress
+
 from . import periods
 from .models import Feedback, FeedbackImage, Organization, Recommendation
 from .org_types import SECTORS, sector_for
 from .views import _url, chart_columns
+
+
+def is_founder(user):
+    """Foydalanuvchi founder panelini ko'ra oladimi."""
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    # Bitta so'rov ichida bir necha marta chaqirilsa, bazaga qayta bormaymiz
+    cached = getattr(user, '_fikrim_is_founder', None)
+    if cached is not None:
+        return cached
+    emails = set(getattr(settings, 'FOUNDER_EMAILS', []))
+    result = bool(emails) and any(
+        e.lower() in emails
+        for e in EmailAddress.objects.filter(user=user, verified=True).values_list('email', flat=True)
+    )
+    user._fikrim_is_founder = result
+    return result
 
 
 def _pct_change(now_value, prev_value):
@@ -33,7 +59,7 @@ def _pct_change(now_value, prev_value):
 
 @login_required
 def dashboard(request):
-    if not request.user.is_superuser:
+    if not is_founder(request.user):
         raise Http404
     User = get_user_model()
     base_url = reverse('founder_dashboard')
@@ -115,11 +141,14 @@ def dashboard(request):
         .annotate(fb=Count('feedbacks', filter=period_fb_filter), last=Max('feedbacks__created_at'))
         .filter(fb__gt=0).order_by('-fb', '-last')[:10]
     )
-    recent_users = (
+    recent_users = list(
         users.annotate(org_n=Count('organizations', distinct=True),
                        fb_n=Count('organizations__feedbacks', distinct=True))
         .order_by('-date_joined')[:12]
     )
+    founder_emails = set(getattr(settings, 'FOUNDER_EMAILS', []))
+    for u in recent_users:
+        u.founder_flag = u.is_superuser or (u.email or '').lower() in founder_emails
 
     storage_backend = settings.STORAGES.get('default', {}).get('BACKEND', '')
     health = [

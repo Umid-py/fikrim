@@ -1,0 +1,10 @@
+{% extends "socialaccount/base_entrance.html" %}
+{% block head_title %}{{ provider.name }} orqali kirish{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">{{ provider.name }} orqali kirish</h1>
+    <p class="body-3 auth__lead">{{ provider.name }} sahifasiga o'tasiz va hisobingizni tanlaysiz.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="auth__actions"><button type="submit" class="btn btn-lg btn-block">Davom etish</button></div>
+    </form>
+{% endblock content %}

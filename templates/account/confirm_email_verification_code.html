@@ -1,0 +1,6 @@
+{% extends "account/base_confirm_code.html" %}
+{% block head_title %}Emailni tasdiqlash{% endblock head_title %}
+{% block title %}Emailingizni tasdiqlang{% endblock %}
+{% block lead %}<b>{{ email }}</b> manziliga tasdiqlash kodi yubordik. Hisobni faollashtirish uchun uni shu yerga kiriting. Kod 10 daqiqa amal qiladi.{% endblock %}
+{% block action_url %}{% url 'account_email_verification_sent' %}{% endblock %}
+{% block change_title %}Boshqa email ishlatish{% endblock %}

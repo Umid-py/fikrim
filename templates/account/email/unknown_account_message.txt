@@ -1,0 +1,7 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Kimdir {{ email }} emaili bilan Fikrim kabinetiga kirishga urindi, lekin bu email bilan hisob ochilmagan.
+
+Agar bu siz bo'lsangiz, quyidagi havola orqali bepul ro'yxatdan o'tishingiz mumkin:
+{{ signup_url }}
+
+Agar siz bo'lmasangiz, xatga e'tibor bermang.{% endautoescape %}{% endblock content %}

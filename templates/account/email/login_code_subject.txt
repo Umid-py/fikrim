@@ -1,0 +1,1 @@
+{% autoescape off %}Kirish kodi: {{ code }}{% endautoescape %}

@@ -1,8 +1,9 @@
 asgiref==3.12.1
 boto3==1.43.72
 colorama==0.4.6
-Django==6.1
+django-allauth[socialaccount]==65.23.1
 django-storages==1.14.6
+Django==6.1
 gunicorn==26.0.0
 packaging==26.3
 pillow==12.3.0

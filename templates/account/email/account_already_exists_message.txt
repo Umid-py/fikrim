@@ -1,0 +1,4 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Kimdir {{ email }} emaili bilan Fikrim'da qayta ro'yxatdan o'tishga urindi. Bu email bilan hisob allaqachon ochilgan.
+
+Kirish uchun kirish sahifasida emailingizni yozing, unga bir martalik kod keladi. Agar bu siz bo'lmasangiz, xatga e'tibor bermang.{% endautoescape %}{% endblock content %}

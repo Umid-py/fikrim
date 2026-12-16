@@ -67,6 +67,14 @@ Turlar ro‘yxati [`organizations/org_types.py`](organizations/org_types.py) da,
 2. "Tavsiya olish" tugmasi `POST /org/<uuid>/tavsiya/` ga yuboriladi. [`organizations/ai_advice.py`](organizations/ai_advice.py) davrdagi eng yangi 150 ta fikrni va toifa statistikasini Gemini'ga yuboradi va javobni qat'iy JSON tuzilmada (xulosa, muammolar, amallar, kuchli tomonlar) oladi.
 3. Javob tekshirilib `Recommendation` jadvaliga saqlanadi. Davrda yangi fikr bo'lmasa qayta so'rov yuborilmaydi (kvota tejaladi); har davr uchun oxirgi 5 ta tavsiya saqlanadi.
 
+
+### E. Kirish va ro'yxatdan o'tish
+1. [django-allauth](https://docs.allauth.org/) orqali: faqat email + parol yoki Google. Username yo'q.
+2. Ro'yxatdan o'tganda emailga tasdiqlash kodi yuboriladi (Gmail SMTP, `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD`). Kod kiritilmaguncha hisobga kirib bo'lmaydi. Parolni tiklash ham kod orqali.
+3. Google emaili tasdiqlangan hisoblanadi; shu email bilan ochilgan hisob bo'lsa, Google orqali kirish o'sha hisobga ulanadi.
+4. Founder paneli `FOUNDER_EMAILS` dagi **tasdiqlangan** emailga ochiladi ([`organizations/founder.py`](organizations/founder.py), `is_founder`). Tasdiqlanmagan email hech qanday huquq bermaydi.
+5. Sahifa shablonlari: `templates/account/`, `templates/socialaccount/`, umumiy maket `templates/allauth/layouts/base.html`, xatlar `templates/account/email/`.
+
 ---
 
 ## 3. Vercel + Supabase + Cloudflare R2 qanday ulanadi?

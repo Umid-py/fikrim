@@ -1,0 +1,18 @@
+{% comment %}Har bir maydon yorlig'i, xatosi va izohi bilan.{% endcomment %}
+{% if attrs.form.non_field_errors %}
+<ul class="errorlist nonfield">{% for e in attrs.form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+{% for field in attrs.form %}
+    {% if field.is_hidden %}{{ field }}{% else %}
+    <div class="field">
+        {% if field.widget_type == 'checkbox' %}
+            <label class="row body-6" style="font-weight: 400;">{{ field }} {{ field.label }}</label>
+        {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+        {% endif %}
+        {% if field.help_text %}<span class="helptext">{{ field.help_text|safe }}</span>{% endif %}
+        {{ field.errors }}
+    </div>
+    {% endif %}
+{% endfor %}

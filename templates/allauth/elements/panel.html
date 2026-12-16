@@ -1,0 +1,6 @@
+{% load allauth %}
+<section class="slab" style="margin-top: var(--s-300);">
+    <h2 class="heading-6">{% slot title %}{% endslot %}</h2>
+    {% slot body %}{% endslot %}
+    {% if slots.actions %}<div class="auth__btns" style="margin-top: var(--s-200);">{% for action in slots.actions %}{{ action }}{% endfor %}</div>{% endif %}
+</section>

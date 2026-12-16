@@ -1,0 +1,25 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n allauth account socialaccount %}
+{% block head_title %}Kirish{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">Kabinetga kirish</h1>
+    <p class="body-3 auth__lead">Google orqali yoki emailingizga keladigan kod bilan kiring. Parol kerak emas.</p>
+
+    {% get_providers as socialaccount_providers %}
+    {% if socialaccount_providers %}
+        <div style="margin-top: var(--s-300);">{% include "socialaccount/snippets/provider_list.html" with process="login" %}</div>
+        <p class="auth__or caption-4">yoki email bilan</p>
+    {% endif %}
+
+    {% url 'account_login' as login_url %}
+    <form method="post" action="{{ login_url }}">
+        {% csrf_token %}
+        {% element fields form=form %}{% endelement %}
+        {{ redirect_field }}
+        <div class="auth__actions">
+            <button type="submit" class="btn btn-lg btn-block">Kirish kodini yuborish</button>
+        </div>
+        <p class="helptext" style="text-align: center;">Emailingizga bir martalik kod keladi, uni keyingi sahifada kiritasiz.</p>
+    </form>
+    <p class="auth__alt body-6">Hisobingiz yo'qmi? <a href="{{ signup_url }}">Bepul ro'yxatdan o'tish</a></p>
+{% endblock content %}

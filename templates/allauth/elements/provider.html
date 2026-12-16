@@ -1,0 +1,10 @@
+{% comment %}
+    Google orqali kirish: to'g'ridan-to'g'ri POST, oraliq "Davom etish"
+    sahifasisiz (SOCIALACCOUNT_LOGIN_ON_GET=False xavfsizlik uchun).
+{% endcomment %}
+<form method="post" action="{{ attrs.href }}" class="provider-form">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-lg btn-block btn-google">
+        {{ attrs.name }} orqali davom etish
+    </button>
+</form>

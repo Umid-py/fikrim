@@ -1,0 +1,9 @@
+{% comment %}Django messages: muvaffaqiyat, ma'lumot va xatolar.{% endcomment %}
+<div class="wrap flash" role="status" aria-live="polite">
+    {% for m in messages %}
+    <div class="notice {% if m.level_tag == 'error' %}notice--danger{% elif m.level_tag == 'success' %}notice--success{% endif %}">
+        <svg class="ic" aria-hidden="true"><use href="#{% if m.level_tag == 'error' %}i-x{% elif m.level_tag == 'success' %}i-check-circle{% else %}i-sparkle{% endif %}"/></svg>
+        <p class="body-6">{{ m }}</p>
+    </div>
+    {% endfor %}
+</div>

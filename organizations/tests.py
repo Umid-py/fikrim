@@ -268,7 +268,7 @@ class PublicPagesTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Bepul boshlash")
         self.assertContains(resp, "Hozircha bepul")
-        self.assertContains(resp, reverse("register"))
+        self.assertContains(resp, reverse("account_signup"))
 
     def test_home_redirects_signed_in_owner_to_dashboard(self):
         user = User.objects.create_user(username="egasi2", password="Password123!")
@@ -278,15 +278,14 @@ class PublicPagesTests(TestCase):
     def test_dashboard_requires_login(self):
         resp = self.client.get(reverse("dashboard"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("login"), resp["Location"])
+        self.assertIn(reverse("account_login"), resp["Location"])
 
     def test_privacy_page(self):
         resp = self.client.get(reverse("privacy"))
         self.assertContains(resp, "IP manzil saqlanmaydi")
 
-    def test_login_and_register_are_in_uzbek(self):
-        self.assertContains(self.client.get(reverse("login")), "Foydalanuvchi nomi")
-        self.assertContains(self.client.get(reverse("register")), "Parolni tasdiqlang")
+    def test_old_register_link_redirects_to_signup(self):
+        self.assertRedirects(self.client.get("/register/"), reverse("account_signup"))
 
     def test_dashboard_lists_orgs_with_category_bar(self):
         user = User.objects.create_user(username="egasi3", password="Password123!")
@@ -505,9 +504,137 @@ class FounderDashboardTests(TestCase):
     def test_founder_qil_command(self):
         from io import StringIO
         from django.core.management import call_command
-        call_command("founder_qil", "kafe_egasi", stdout=StringIO())
+        self.owner.email = "egasi@example.com"
+        self.owner.save()
+        call_command("founder_qil", "Egasi@Example.com", stdout=StringIO())
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.is_superuser)
-        call_command("founder_qil", "kafe_egasi", "--olib-tashlash", stdout=StringIO())
+        call_command("founder_qil", "egasi@example.com", "--olib-tashlash", stdout=StringIO())
         self.owner.refresh_from_db()
         self.assertFalse(self.owner.is_superuser)
+
+
+class EmailAuthTests(TestCase):
+    """Ro'yxatdan o'tish va kirish: parolsiz. Google yoki emailga keladigan kod."""
+
+    def setUp(self):
+        # allauth urinishlar sonini keshda sanaydi; testlar bir-biriga ta'sir qilmasin
+        from django.core.cache import cache
+        cache.clear()
+
+    @staticmethod
+    def _code(xat):
+        return xat.subject.rsplit(" ", 1)[-1]
+
+    def _verified_user(self, email="egasi@example.com"):
+        from allauth.account.models import EmailAddress
+        user = User.objects.create_user(username=email.split("@")[0], email=email)
+        user.set_unusable_password()
+        user.save()
+        EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
+        return user
+
+    def test_signup_page_asks_only_email(self):
+        resp = self.client.get(reverse("account_signup"))
+        self.assertContains(resp, 'name="email"')
+        self.assertNotContains(resp, 'name="username"')
+        self.assertNotContains(resp, 'name="password')
+        self.assertContains(resp, "Bepul hisob oching")
+
+    def test_signup_sends_code_and_code_activates_account(self):
+        from django.core import mail
+        resp = self.client.post(reverse("account_signup"), {"email": "yangi@example.com"})
+        self.assertRedirects(resp, reverse("account_email_verification_sent"), fetch_redirect_response=False)
+        self.assertEqual(len(mail.outbox), 1)
+        xat = mail.outbox[0]
+        self.assertEqual(xat.to, ["yangi@example.com"])
+        self.assertIn("Tasdiqlash kodi", xat.subject)
+        code = self._code(xat)
+        self.assertIn(code, xat.body)
+        self.assertTrue(any("text/html" in alt[1] for alt in xat.alternatives))
+
+        page = self.client.get(reverse("account_email_verification_sent"))
+        self.assertContains(page, "Emailingizni tasdiqlang")
+        resp = self.client.post(reverse("account_email_verification_sent"), {"code": code})
+        self.assertEqual(resp.status_code, 302)
+        resp = self.client.get(reverse("dashboard"))
+        self.assertEqual(resp.status_code, 200)
+        user = resp.context["user"]
+        self.assertEqual(user.email, "yangi@example.com")
+        self.assertFalse(user.has_usable_password())
+
+    def test_wrong_signup_code_is_rejected(self):
+        self.client.post(reverse("account_signup"), {"email": "yangi@example.com"})
+        resp = self.client.post(reverse("account_email_verification_sent"), {"code": "XXXXXX"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)
+
+    def test_login_page_has_no_password(self):
+        resp = self.client.get(reverse("account_login"))
+        self.assertContains(resp, "Kabinetga kirish")
+        self.assertContains(resp, "Kirish kodini yuborish")
+        self.assertNotContains(resp, 'name="password')
+        self.assertContains(resp, reverse("account_signup"))
+
+    def test_login_by_email_code(self):
+        from django.core import mail
+        self._verified_user()
+        resp = self.client.post(reverse("account_login"), {"login": "egasi@example.com"})
+        self.assertRedirects(resp, reverse("account_confirm_login_code"), fetch_redirect_response=False)
+        self.assertEqual(len(mail.outbox), 1)
+        xat = mail.outbox[0]
+        self.assertIn("Kirish kodi", xat.subject)
+        page = self.client.get(reverse("account_confirm_login_code"))
+        self.assertContains(page, "Kirish kodini kiriting")
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)
+        self.client.post(reverse("account_confirm_login_code"), {"code": self._code(xat)})
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+
+    def test_wrong_login_code_keeps_user_out(self):
+        self._verified_user()
+        self.client.post(reverse("account_login"), {"login": "egasi@example.com"})
+        resp = self.client.post(reverse("account_confirm_login_code"), {"code": "XXXX-XXXX"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)
+
+    def test_unknown_email_gets_no_code(self):
+        from django.core import mail
+        self.client.post(reverse("account_login"), {"login": "begona@example.com"})
+        # Hisob borligini oshkor qilmaslik uchun sahifa bir xil ko'rinadi,
+        # lekin kirish kodi o'rniga "bunday hisob yo'q" xati boradi
+        self.assertTrue(all("Kirish kodi" not in x.subject for x in mail.outbox))
+
+    def test_google_button_shown_when_configured(self):
+        providers = {"google": {"APPS": [{"client_id": "test-id", "secret": "s", "key": ""}],
+                                "SCOPE": ["profile", "email"]}}
+        with self.settings(SOCIALACCOUNT_PROVIDERS=providers):
+            for name in ("account_login", "account_signup"):
+                resp = self.client.get(reverse(name))
+                self.assertContains(resp, "Google orqali davom etish")
+                self.assertContains(resp, "/accounts/google/login/")
+
+
+class FounderByEmailTests(TestCase):
+    def setUp(self):
+        from allauth.account.models import EmailAddress
+        self.user = User.objects.create_user(username="boss", email="boss@fikrim.uz", password="Kuchli-parol-2026")
+        self.address = EmailAddress.objects.create(user=self.user, email="boss@fikrim.uz", verified=True, primary=True)
+        self.client.force_login(self.user)
+        self.url = reverse("founder_dashboard")
+
+    def test_verified_founder_email_opens_panel(self):
+        with self.settings(FOUNDER_EMAILS=["boss@fikrim.uz"]):
+            resp = self.client.get(self.url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(self.client.get(reverse("dashboard")), self.url)
+
+    def test_unverified_founder_email_gets_nothing(self):
+        self.address.verified = False
+        self.address.save()
+        with self.settings(FOUNDER_EMAILS=["boss@fikrim.uz"]):
+            self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_other_email_gets_404(self):
+        with self.settings(FOUNDER_EMAILS=["boshqa@fikrim.uz"]):
+            self.assertEqual(self.client.get(self.url).status_code, 404)
+            self.assertNotContains(self.client.get(reverse("dashboard")), self.url)

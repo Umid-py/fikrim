@@ -1,0 +1,7 @@
+{% extends "socialaccount/base_entrance.html" %}
+{% block head_title %}Kirishda xatolik{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">Google orqali kirib bo'lmadi</h1>
+    <p class="body-3 auth__lead">Google bilan ulanishda xatolik yuz berdi. Qayta urinib ko'ring yoki email va parol bilan kiring.</p>
+    <div class="auth__actions"><a href="{% url 'account_login' %}" class="btn btn-lg btn-block">Kirish sahifasiga qaytish</a></div>
+{% endblock content %}

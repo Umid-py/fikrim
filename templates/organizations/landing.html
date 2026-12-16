@@ -238,8 +238,8 @@
             <a href="#savollar">Savollar</a>
         </div>
         <div class="lnav__actions">
-            <a href="{% url 'login' %}" class="btn btn-ghost btn-sm lnav__login">Kirish</a>
-            <a href="{% url 'register' %}" class="btn btn-sm">Bepul boshlash</a>
+            <a href="{% url 'account_login' %}" class="btn btn-ghost btn-sm lnav__login">Kirish</a>
+            <a href="{% url 'account_signup' %}" class="btn btn-sm">Bepul boshlash</a>
             <button type="button" class="lnav__toggle" aria-expanded="false" aria-controls="mpanel" aria-label="Menyuni ochish">
                 <span></span><span></span>
             </button>
@@ -250,7 +250,7 @@
         <a href="#anonimlik">Anonimlik</a>
         <a href="#sohalar">Sohalar</a>
         <a href="#savollar">Savollar</a>
-        <a href="{% url 'login' %}">Kirish</a>
+        <a href="{% url 'account_login' %}">Kirish</a>
     </div>
 </header>
 {% endblock %}
@@ -281,7 +281,7 @@
             siz esa muammoni janjalga aylanmasdan oldin bilasiz.
         </p>
         <div class="hero__cta">
-            <a href="{% url 'register' %}" class="btn btn-lg">
+            <a href="{% url 'account_signup' %}" class="btn btn-lg">
                 Bepul boshlash
                 <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>
             </a>
@@ -506,7 +506,7 @@
     <div class="final__slab">
         <h2 class="heading-3" id="final-title">Mijozlaringiz nima deyotganini bugun eshiting</h2>
         <p class="body-3">Ro'yxatdan o'ting, tashkilotingizni qo'shing va birinchi QR kodingizni yuklab oling.</p>
-        <a href="{% url 'register' %}" class="btn btn-lg">
+        <a href="{% url 'account_signup' %}" class="btn btn-lg">
             Bepul boshlash
             <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
@@ -526,7 +526,7 @@
             <a href="#anonimlik">Anonimlik</a>
             <a href="#savollar">Savollar</a>
             <a href="{% url 'privacy' %}">Maxfiylik</a>
-            <a href="{% url 'login' %}">Kirish</a>
+            <a href="{% url 'account_login' %}">Kirish</a>
         </nav>
     </div>
 </footer>

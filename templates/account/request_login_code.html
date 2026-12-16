@@ -1,0 +1,16 @@
+{% extends "account/base_entrance.html" %}
+{% load allauth %}
+{% block head_title %}Kirish{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">Kirish kodini olish</h1>
+    <p class="body-3 auth__lead">Emailingizni kiriting, unga bir martalik kirish kodi yuboramiz.</p>
+    <form method="post" action="{{ request_login_code_url }}">
+        {% csrf_token %}
+        {% element fields form=form %}{% endelement %}
+        {{ redirect_field }}
+        <div class="auth__actions">
+            <button type="submit" class="btn btn-lg btn-block">Kirish kodini yuborish</button>
+            <a href="{% url 'account_login' %}" class="btn btn-ghost btn-block">Boshqa usul bilan kirish</a>
+        </div>
+    </form>
+{% endblock content %}

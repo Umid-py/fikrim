@@ -1,0 +1,5 @@
+{% load allauth %}
+<form method="{{ attrs.method }}"{% if attrs.action %} action="{{ attrs.action }}"{% endif %}{% if 'code' in attrs.tags or 'verification' in attrs.tags or 'confirm' in attrs.tags %} class="auth__code"{% endif %}>
+    {% slot body %}{% endslot %}
+    <div class="auth__actions">{% slot actions %}{% endslot %}</div>
+</form>

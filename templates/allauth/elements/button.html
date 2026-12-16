@@ -1,0 +1,4 @@
+{% load allauth %}{% comment %}
+    allauth teglari: prominent/primary → asosiy, outline → chegarali,
+    cancel → ghost, danger/delete → qizil.
+{% endcomment %}<{% if attrs.href %}a href="{{ attrs.href }}"{% else %}button{% endif %}{% if attrs.form %} form="{{ attrs.form }}"{% endif %}{% if attrs.id %} id="{{ attrs.id }}"{% endif %}{% if attrs.name %} name="{{ attrs.name }}"{% endif %}{% if attrs.value %} value="{{ attrs.value }}"{% endif %}{% if attrs.type %} type="{{ attrs.type }}"{% endif %} class="btn btn-block{% if 'cancel' in attrs.tags %} btn-ghost{% elif 'danger' in attrs.tags or 'delete' in attrs.tags %} btn-danger{% elif 'outline' in attrs.tags or 'resend' in attrs.tags %} btn-quiet{% elif 'prominent' in attrs.tags %} btn-lg{% endif %}">{% slot %}{% endslot %}</{% if attrs.href %}a{% else %}button{% endif %}>

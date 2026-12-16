@@ -1,0 +1,14 @@
+{% extends "account/base_manage.html" %}
+{% block head_title %}Chiqish{% endblock head_title %}
+{% block content %}
+    <h1 class="heading-4">Hisobdan chiqish</h1>
+    <p class="body-3 auth__lead">Rostdan ham chiqmoqchimisiz?</p>
+    <form method="post" action="{% url 'account_logout' %}">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <div class="auth__actions">
+            <button type="submit" class="btn btn-lg btn-block">Chiqish</button>
+            <a href="{% url 'dashboard' %}" class="btn btn-ghost btn-block">Kabinetga qaytish</a>
+        </div>
+    </form>
+{% endblock content %}

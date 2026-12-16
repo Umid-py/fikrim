@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Fikrim kabinetiga kirish uchun quyidagi kodni ochiq turgan sahifaga kiriting:
+
+{{ code }}
+
+Kod 10 daqiqa amal qiladi. Agar siz kirishga urinmagan bo'lsangiz, bu xatga e'tibor bermang: kodsiz hisobingizga hech kim kira olmaydi.{% endautoescape %}{% endblock content %}

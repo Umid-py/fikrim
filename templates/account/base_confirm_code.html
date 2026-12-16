@@ -1,0 +1,54 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n allauth account %}
+{% comment %}
+    Kod kiritish sahifalari (email tasdiqlash, parolni tiklash) uchun umumiy.
+    Bolalar: title, lead, action_url, change_title bloklarini to'ldiradi.
+{% endcomment %}
+{% block content %}
+    <h1 class="heading-4">{% block title %}{% endblock %}</h1>
+    <p class="body-3 auth__lead">{% block lead %}{% endblock %}</p>
+
+    {% setvar action_url %}{% block action_url %}{% endblock %}{% endsetvar %}
+    <form method="post" action="{{ action_url }}" class="auth__code">
+        {% csrf_token %}
+        {% element fields form=verify_form %}{% endelement %}
+        {{ redirect_field }}
+        <div class="auth__actions">
+            <button type="submit" class="btn btn-lg btn-block">Tasdiqlash</button>
+            {% if can_resend %}
+            <button type="submit" form="resend" class="btn btn-quiet btn-block">Yangi kod yuborish</button>
+            {% endif %}
+            {% if cancel_url %}
+            <a href="{{ cancel_url }}" class="btn btn-ghost btn-block">Bekor qilish</a>
+            {% else %}
+            <button type="submit" form="logout-from-stage" class="btn btn-ghost btn-block">Bekor qilish</button>
+            {% endif %}
+        </div>
+    </form>
+    <form id="resend" method="post" action="{{ action_url }}">
+        <input type="hidden" name="action" value="resend">
+        {{ redirect_field }}
+        {% csrf_token %}
+    </form>
+    {% if not cancel_url %}
+    <form id="logout-from-stage" method="post" action="{% url 'account_logout' %}">
+        <input type="hidden" name="next" value="{% url 'account_login' %}">
+        {% csrf_token %}
+    </form>
+    {% endif %}
+    <p class="helptext" style="margin-top: var(--s-300);">Xat kelmadimi? "Spam" yoki "Reklama" papkasini tekshiring.</p>
+
+    {% if can_change %}
+    <details {% if change_form.errors %}open{% endif %}>
+        <summary>{% block change_title %}{% endblock %}</summary>
+        <form method="post" action="{{ action_url }}">
+            {% csrf_token %}
+            {% element fields form=change_form %}{% endelement %}
+            {{ redirect_field }}
+            <div class="auth__actions">
+                <button type="submit" name="action" value="change" class="btn btn-quiet btn-block">O'zgartirish</button>
+            </div>
+        </form>
+    </details>
+    {% endif %}
+{% endblock content %}
